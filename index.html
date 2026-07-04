@@ -1,0 +1,3297 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#f0efeb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>은퇴시계 — 배당트래커</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+/* ── Notion Light Mode — 전체 통일
+   Warm off-white · Document-first · Subtle depth · Content-led ── */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  /* Notion 라이트 팔레트 */
+  --page-bg: #f0efeb;       /* 페이지 배경 — 웜 오프화이트 */
+  --bg0:   #f7f7f5;         /* 앱 배경 */
+  --bg1:   #ffffff;
+  --sf1:   #ffffff;         /* 카드 — 흰색 */
+  --sf2:   #f1f1ef;         /* 호버 서피스 */
+  --sf3:   #ebebea;
+  --hover: rgba(55,53,47,.06);
+  --border:rgba(55,53,47,.09);
+  --border-md:rgba(55,53,47,.18);
+  --border-md:rgba(55,53,47,.16);
+  /* Notion 텍스트 — 웜 블랙 */
+  --t0:    rgb(55,53,47);
+  --t1:    rgba(55,53,47,.85);
+  --t2:    rgba(55,53,47,.55);
+  --t3:    rgba(55,53,47,.35);
+  /* Notion 태그 색상 */
+  --tag-green-bg:  rgba(68,131,97,.12);
+  --tag-green-fg:  rgb(40,100,65);
+  --tag-yellow-bg: rgba(203,145,47,.12);
+  --tag-yellow-fg: rgb(153,100,20);
+  --tag-blue-bg:   rgba(51,126,169,.1);
+  --tag-blue-fg:   rgb(30,90,130);
+  --tag-red-bg:    rgba(212,76,71,.1);
+  --tag-red-fg:    rgb(180,50,50);
+  --tag-purp-bg:   rgba(144,101,176,.1);
+  --tag-purp-fg:   rgb(100,70,140);
+  --tag-gray-bg:   rgba(55,53,47,.06);
+  --tag-gray-fg:   rgba(55,53,47,.6);
+  /* 앱 액센트 — 라이트 배경에 맞게 */
+  --green: #2a7a50;
+  --amber: #ad7e18;
+  --gold:  #c08010;
+  --red:   #c0392b;
+  --purp:  #7b52a8;
+  /* 시스템 */
+  --r-sm:  3px;
+  --r-md:  5px;
+  --r-lg:  8px;
+  --r-xl: 13px;
+  --shadow: rgba(55,53,47,.08) 0px 1px 3px, rgba(55,53,47,.04) 0px 0px 0px 1px;
+  --shadow-md: rgba(55,53,47,.12) 0px 4px 16px, rgba(55,53,47,.06) 0px 0px 0px 1px;
+}
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+
+body{
+  display:flex;justify-content:center;
+  padding:40px 20px;
+  background:var(--page-bg); /* 페이지 배경도 Notion 오프화이트 */
+  font-family:-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  font-size:14px;line-height:1.5;
+  letter-spacing:0;
+  min-height:100vh;
+}
+.wrap{display:flex;flex-direction:column;align-items:center;gap:12px}
+
+/* 폰 프레임 — 라이트, 미세 그림자 */
+.phone{
+  width:320px;
+  background:var(--bg0);
+  border-radius:13px;
+  overflow:hidden;
+  border:1px solid var(--border-md);
+  display:flex;flex-direction:column;
+  height:660px;
+  position:relative;
+  box-shadow:var(--shadow-md);
+}
+
+/* 알림 */
+.nOv{position:absolute;inset:0 0 auto;padding:8px 12px;z-index:20;display:none;pointer-events:none}
+.nOv.on{display:block;pointer-events:all}
+.np{
+  border-radius:var(--r-lg);
+  padding:10px 12px;
+  display:flex;align-items:center;gap:9px;
+  animation:npop .2s ease;
+  background:#fff;
+  border:.5px solid var(--border-md);
+  box-shadow:var(--shadow-md);
+}
+.np-g{border-left:3px solid var(--green)}
+.np-a{border-left:3px solid var(--amber)}
+@keyframes npop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+
+.screen{display:none;flex-direction:column;flex:1;overflow:hidden}
+.screen.on{display:flex}
+
+/* 상단바 */
+.sbar{
+  padding:16px 14px 10px;
+  display:flex;justify-content:space-between;align-items:center;
+  flex-shrink:0;
+  background:var(--bg0);
+  border-bottom:.5px solid var(--border);
+}
+.sh{font-size:14px;font-weight:600;color:var(--t0);line-height:1.4}
+.st{font-size:11px;color:var(--t2)}
+
+.scroll{flex:1;overflow-y:auto;padding:0 12px 10px}
+.scroll::-webkit-scrollbar{width:3px}
+.scroll::-webkit-scrollbar-thumb{background:rgba(55,53,47,.15);border-radius:2px}
+
+/* 하단 네비 */
+.bnav{
+  display:flex;
+  background:var(--bg0);
+  border-top:.5px solid var(--border);
+  padding:4px 6px 12px;
+  flex-shrink:0;align-items:stretch;
+}
+.hni{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;padding:5px 3px;gap:2px;border-radius:var(--r-md);transition:background .1s}
+.hni:hover,.ni:hover{background:var(--hover)}
+.hni.on{background:var(--tag-green-bg)}
+.hdays{font-size:11px;font-weight:600;color:var(--green);line-height:1.2}
+.hdiv{font-size:9px;color:rgba(42,122,80,.6);line-height:1.2}
+.ni{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;padding:5px 3px;gap:3px;border-radius:var(--r-md);transition:background .1s}
+.nico{width:18px;height:18px;border-radius:var(--r-sm);background:var(--sf3)}
+.nico.on{background:var(--green)}
+.nlbl{font-size:9px;color:var(--t3);white-space:nowrap}
+.nlbl.on{color:var(--green)}
+
+/* 카드 */
+.card{
+  background:var(--sf1);
+  border-radius:var(--r-lg);
+  padding:12px 14px;
+  margin-bottom:8px;
+  border:.5px solid var(--border);
+  box-shadow:var(--shadow);
+  transition:box-shadow .15s;
+}
+.card:hover{box-shadow:var(--shadow-md)}
+.hero{
+  background:var(--sf1);
+  border-radius:var(--r-xl);
+  padding:18px 14px;margin-bottom:10px;
+  text-align:center;
+  border:.5px solid rgba(42,122,80,.25);
+  box-shadow:var(--shadow);
+}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+
+/* 타이포그래피 */
+.clabel{
+  font-size:10px;color:var(--t2);
+  margin-bottom:4px;
+  letter-spacing:0.05em;text-transform:uppercase;font-weight:500;
+}
+.cval{font-size:16px;font-weight:600;color:var(--t0);line-height:1.4}
+.csub{font-size:12px;color:var(--t2);margin-top:2px}
+
+.progbar{height:4px;background:var(--sf3);border-radius:2px;margin:10px 0 5px}
+.progfill{height:100%;background:var(--green);border-radius:2px;transition:width .4s}
+
+/* 알림 카드 — Notion callout */
+.ncard{
+  border-radius:var(--r-lg);padding:11px 13px;margin-bottom:8px;
+  display:flex;gap:10px;
+  border:.5px solid var(--border);
+  background:var(--sf1);
+  box-shadow:var(--shadow);
+  transition:background .1s;
+}
+.ncard:hover{background:var(--sf2)}
+.ndot{
+  width:28px;height:28px;flex:0 0 28px;
+  border-radius:var(--r-md);
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;
+  background:var(--tag-yellow-bg);color:var(--amber);
+}
+
+/* 캘린더 */
+.cal-sum{
+  background:var(--sf1);border-radius:var(--r-lg);
+  padding:12px 13px;margin-bottom:9px;
+  border:.5px solid var(--border);box-shadow:var(--shadow);
+}
+.cg{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:8px}
+.chd{font-size:9px;color:var(--t3);text-align:center;padding:3px 0;letter-spacing:.05em;text-transform:uppercase}
+.cd{border-radius:var(--r-sm);min-height:36px;padding:3px;cursor:pointer;transition:background .1s}
+.cd:hover{background:var(--hover)}
+.cdn{font-size:9px;color:var(--t2)}
+.cda{font-size:8px;font-weight:500;line-height:1.2}
+.cd-d{background:var(--tag-green-bg)}.cd-d .cdn{color:var(--green)}.cd-d .cda{color:var(--green)}
+.cd-j{background:var(--tag-yellow-bg)}.cd-j .cdn{color:var(--amber)}.cd-j .cda{color:var(--amber)}
+.cdr{font-size:7px;margin-top:1px}
+.cd-d .cdr{color:rgba(40,100,65,.4)}.cd-j .cdr{color:rgba(153,100,20,.4)}
+
+/* 타이머 */
+.tc{
+  background:var(--sf1);border:.5px solid var(--border);
+  border-radius:var(--r-xl);padding:16px 14px;margin-bottom:8px;
+  box-shadow:var(--shadow);
+}
+.tnum{
+  font-size:32px;font-weight:600;color:var(--green);
+  font-variant-numeric:tabular-nums;
+  margin:6px 0;line-height:1.2;
+}
+.tstats{display:flex;gap:6px;margin-top:10px}
+.ts{flex:1;background:var(--sf2);border-radius:var(--r-md);padding:8px;text-align:center;border:.5px solid var(--border)}
+.tsl{font-size:10px;color:var(--t2);margin-bottom:3px;letter-spacing:.04em;text-transform:uppercase}
+.tsv{font-size:13px;font-weight:500;color:var(--green)}
+.jrow{display:flex;gap:6px;margin-top:10px}
+.jb{
+  flex:1;background:var(--sf2);border-radius:var(--r-md);
+  padding:8px 3px;text-align:center;cursor:pointer;
+  border:.5px solid var(--border);transition:background .1s;
+}
+.jb:hover{background:var(--hover)}
+.jb.on{border-color:var(--green);background:var(--tag-green-bg)}
+.jlbl{font-size:9px;color:var(--t2);margin-top:2px}
+.jlbl.on{color:var(--green)}
+
+/* 버튼 */
+.sbtn{
+  width:100%;height:36px;
+  background:var(--green);border:none;
+  border-radius:var(--r-md);
+  color:#fff;font-size:13px;font-weight:500;
+  cursor:pointer;margin-top:10px;font-family:inherit;
+  transition:filter .1s;
+}
+.sbtn:hover{filter:brightness(1.1)}
+.sbtn:active{filter:brightness(.9)}
+.xbtn{
+  width:100%;height:36px;
+  background:var(--tag-red-bg);border:.5px solid rgba(192,57,43,.25);
+  border-radius:var(--r-md);color:var(--red);
+  font-size:13px;cursor:pointer;margin-top:10px;font-family:inherit;
+}
+
+/* 탭 — Notion 세그먼트 */
+.tab-row{
+  display:flex;gap:2px;margin-bottom:12px;
+  background:var(--sf2);border-radius:var(--r-md);padding:3px;
+  border:.5px solid var(--border);
+}
+.tab{
+  font-size:12px;padding:5px 10px;border-radius:var(--r-sm);
+  border:none;color:var(--t2);cursor:pointer;
+  flex:1;text-align:center;
+  transition:background .1s,color .1s;
+  font-family:inherit;background:transparent;
+}
+.tab.on{
+  background:var(--sf1);color:var(--t0);font-weight:500;
+  box-shadow:var(--shadow);
+}
+
+.sl-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.sl-label{font-size:12px;color:var(--t2);min-width:65px}
+.sl-val{font-size:12px;font-weight:500;color:var(--green);min-width:38px;text-align:right}
+input[type=range]{flex:1;accent-color:var(--green)}
+input[type=range].am{accent-color:var(--amber)}
+.rrow{display:flex;justify-content:space-between;padding:8px 0;border-bottom:.5px solid var(--border)}
+
+/* MY */
+.myprof{
+  background:var(--sf1);border-radius:var(--r-lg);
+  padding:12px;margin-bottom:8px;
+  display:flex;align-items:center;gap:10px;
+  border:.5px solid var(--border);box-shadow:var(--shadow);
+}
+.myav{
+  width:40px;height:40px;border-radius:6px;
+  background:var(--tag-green-bg);
+  border:1px solid rgba(42,122,80,.25);
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;flex:0 0 40px;
+}
+.bp{font-size:11px;padding:2px 8px;border-radius:3px;display:inline-block;margin:2px;font-weight:500}
+.bp-g{background:var(--tag-green-bg);color:var(--tag-green-fg)}
+.bp-a{background:var(--tag-yellow-bg);color:var(--tag-yellow-fg)}
+.bp-p{background:var(--tag-purp-bg);color:var(--tag-purp-fg)}
+.bgrid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:8px}
+.bgc{
+  background:var(--sf1);border-radius:var(--r-md);
+  padding:10px;display:flex;align-items:center;gap:8px;
+  border:.5px solid var(--border);box-shadow:var(--shadow);
+  transition:background .1s;cursor:pointer;
+}
+.bgc:hover{background:var(--sf2)}
+.bgbar{height:3px;background:var(--sf3);border-radius:2px;margin-top:4px}
+.bgfill{height:100%;border-radius:2px}
+.hi{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:.5px solid var(--border)}
+.secthd{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}
+.sectitle{font-size:11px;font-weight:600;color:var(--t0);letter-spacing:.05em;text-transform:uppercase}
+.preset-btn{
+  flex:1;padding:6px 4px;
+  background:var(--tag-gray-bg);border:none;
+  border-radius:var(--r-sm);color:var(--tag-gray-fg);
+  font-size:11px;text-align:center;cursor:pointer;
+  font-family:inherit;font-weight:500;
+  transition:background .1s,color .1s;
+}
+.preset-btn:hover{background:var(--tag-yellow-bg);color:var(--tag-yellow-fg)}
+</style>
+
+
+
+
+</head>
+<body>
+<div class="wrap">
+<div class="phone">
+
+  <!-- 알림 오버레이 -->
+  <div class="nOv" id="nOv">
+    <div class="np" id="nPill">
+      <span id="nIco" style="font-size:14px">🥔</span>
+      <div style="flex:1">
+        <div id="nT" style="font-size:11px;font-weight:500;color:var(--t0);margin-bottom:1px"></div>
+        <div id="nB" style="font-size:10px;color:var(--t2)"></div>
+      </div>
+      <span onclick="closeN()" style="font-size:12px;color:var(--t2);cursor:pointer;padding:3px">✕</span>
+    </div>
+  </div>
+
+  <!-- 홈 -->
+  <div class="screen on" id="sc-home">
+    <div class="sbar"><span class="sh">안녕하세요, 감자님</span><span class="st" id="today-date">2025.04.15</span></div>
+    <div class="scroll">
+      <div class="hero">
+        <div style="font-size:11px;color:var(--t2);margin-bottom:10px" id="home-target-lbl">월급독립일 · 2032년 4월까지</div>
+        <div style="line-height:1;margin-bottom:2px;display:flex;align-items:baseline;gap:5px">
+          <span style="font-size:48px;font-weight:500;color:var(--gold)" id="home-days">2,657</span>
+          <span style="font-size:12px;color:var(--t2)" id="home-days-sub">일</span>
+        </div>
+        <div style="font-size:15px;color:var(--t1);margin:6px 0 8px">남았습니다</div>
+        <div style="background:var(--tag-green-bg);border:.5px solid rgba(42,122,80,.2);border-radius:8px;padding:7px 10px;margin-bottom:10px;display:flex;align-items:center;justify-content:center;gap:6px">
+          <span style="font-size:11px;color:var(--t2)">지금까지</span>
+          <span style="font-size:14px;font-weight:500;color:var(--green)" id="total-shorten">은퇴를 78일 앞당겼습니다</span>
+        </div>
+        <div class="progbar"><div class="progfill" id="home-progfill" style="width:8%"></div></div>
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--t3);margin-top:2px"><span>시작</span><span style="color:var(--green)" id="home-prog-lbl">8% 달성</span><span>목표</span></div>
+      </div>
+      <div class="row2">
+        <div class="card" style="margin-bottom:0"><div class="clabel">이번달 예상배당</div><div class="cval" id="home-mdiv">24.3만원</div><div class="csub" id="home-mdiv-sub">목표의 8.1%</div></div>
+        <div class="card" style="margin-bottom:0"><div class="clabel">연간 예상배당</div><div class="cval" id="home-ydiv">291만원</div><div class="csub">꾸준히 성장중</div></div>
+      </div>
+      <div style="height:9px"></div>
+      <div id="home-alert-card" class="ncard">
+        <div id="home-alert-dot" class="ndot">!</div>
+        <div style="flex:1">
+          <div id="home-alert-title" style="font-size:12px;font-weight:500;color:var(--t0);margin-bottom:2px">오늘 배당 행동 0건</div>
+          <div id="home-alert-body" style="font-size:11px;color:var(--t2);line-height:1.4">은퇴일이 그대로입니다. 배당을 기록하거나 부스터를 시작하면 날짜가 당겨집니다.</div>
+        </div>
+      </div>
+      <!-- 은퇴 연장 이벤트 데모 버튼들 -->
+      <div style="display:flex;gap:5px;margin-bottom:9px;flex-wrap:wrap">
+        <button onclick="triggerEvent('sell')" style="font-size:9px;padding:4px 8px;border-radius:13px;border:.5px solid var(--border);background:var(--tag-yellow-bg);color:var(--tag-yellow-fg);cursor:pointer">매도 이벤트</button>
+        <button onclick="triggerEvent('yield_drop')" style="font-size:9px;padding:4px 8px;border-radius:13px;border:.5px solid var(--border);background:var(--tag-yellow-bg);color:var(--tag-yellow-fg);cursor:pointer">배당률 하락</button>
+        <button onclick="triggerEvent('no_div')" style="font-size:9px;padding:4px 8px;border-radius:13px;border:.5px solid #1a3a25;background:var(--sf2);color:var(--t2);cursor:pointer">배당 없는 달</button>
+        <button onclick="triggerEvent('growth')" style="font-size:9px;padding:4px 8px;border-radius:13px;border:.5px solid #1a3a25;background:var(--sf2);color:var(--t2);cursor:pointer">성장주 매수</button>
+        <button onclick="triggerEvent('reset')" style="font-size:9px;padding:4px 8px;border-radius:13px;border:.5px solid #1a3a25;background:var(--sf2);color:var(--t2);cursor:pointer">리셋</button>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <span class="clabel" style="margin-bottom:0">이번달 수령 현황</span>
+          <span id="home-div-total" style="font-size:11px;font-weight:600;color:var(--green)"></span>
+        </div>
+        <div id="home-div-list"></div>
+      </div>
+      <div class="card" style="cursor:pointer" onclick="showS('timer')">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div><div class="clabel">부업 시작하기</div><div style="font-size:13px;font-weight:500;color:var(--amber)">🛵 배달알바 시작 → 은퇴 앞당기기</div></div>
+          <span style="font-size:18px;color:var(--amber)">›</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 기록 -->
+  <div class="screen" id="sc-record">
+    <div class="sbar"><span class="sh">기록</span><span class="st">2025년 4월</span></div>
+    <div style="display:flex;gap:5px;padding:4px 14px 0;flex-shrink:0">
+      <div class="tab on" id="rectab0" onclick="setRecTab(0)" style="flex:1;text-align:center">이달</div>
+      <div class="tab" id="rectab1" onclick="setRecTab(1)" style="flex:1;text-align:center">히스토리</div>
+    </div>
+
+    <!-- 이달 패널 -->
+    <div id="rec-panel-0" class="scroll" style="padding-top:10px">
+      <div style="background:var(--tag-green-bg);border:.5px solid #1a5c35;border-radius:13px;padding:14px;margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+          <div>
+            <div style="font-size:10px;color:var(--t2);margin-bottom:3px">4월 결산 · 은퇴 단축</div>
+            <div style="font-size:28px;font-weight:500;color:var(--green)">-73일</div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-size:10px;color:var(--t2);margin-bottom:3px">누적 단축</div>
+            <div style="font-size:18px;font-weight:500;color:var(--gold)">-78일</div>
+          </div>
+        </div>
+
+        <!-- 월별 히트맵 스트립 -->
+        <div style="margin-bottom:12px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <span style="font-size:10px;color:var(--t2)">2025년 월별 단축</span>
+            <div style="display:flex;gap:8px">
+              <div style="display:flex;align-items:center;gap:3px"><div style="width:8px;height:8px;border-radius:2px;background:#2ecc8a"></div><span style="font-size:9px;color:var(--t2)">배당</span></div>
+              <div style="display:flex;align-items:center;gap:3px"><div style="width:8px;height:8px;border-radius:2px;background:#ef9f27"></div><span style="font-size:9px;color:var(--t2)">부스터</span></div>
+            </div>
+          </div>
+          <div id="heatmap-strip" style="display:grid;grid-template-columns:repeat(12,1fr);gap:3px"></div>
+          <div style="display:flex;justify-content:space-between;margin-top:4px;padding:0 1px">
+            <span style="font-size:8px;color:var(--t3)">1월</span>
+            <span style="font-size:8px;color:var(--t3)">6월</span>
+            <span style="font-size:8px;color:var(--t3)">12월</span>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:6px">
+          <div style="flex:1;background:var(--sf2);border:.5px solid var(--border);border-radius:8px;padding:7px;text-align:center">
+            <div style="font-size:9px;color:var(--t2);margin-bottom:2px">배당</div>
+            <div style="font-size:13px;font-weight:500;color:var(--green)">-31일</div>
+          </div>
+          <div style="flex:1;background:var(--sf2);border:.5px solid var(--border);border-radius:8px;padding:7px;text-align:center">
+            <div style="font-size:9px;color:var(--t2);margin-bottom:2px">부스터</div>
+            <div style="font-size:13px;font-weight:500;color:var(--amber)">-42일</div>
+          </div>
+          <div style="flex:1;background:var(--sf2);border:.5px solid var(--border);border-radius:8px;padding:7px;text-align:center">
+            <div style="font-size:9px;color:var(--t2);margin-bottom:2px">배당 수령</div>
+            <div style="font-size:13px;font-weight:500;color:var(--green)">293,280원</div>
+          </div>
+        </div>
+      </div>
+      <div class="cal-sum">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <div style="display:flex;align-items:center;gap:8px">
+            <button onclick="moveCalMonth(-1)" style="width:28px;height:28px;border:none;background:var(--sf2);border-radius:50%;cursor:pointer;font-size:14px;color:var(--t1);display:flex;align-items:center;justify-content:center;flex-shrink:0">‹</button>
+            <span id="cal-month-title" style="font-size:15px;font-weight:600;color:var(--t0);min-width:70px;text-align:center">4월 캘린더</span>
+            <button onclick="moveCalMonth(1)" style="width:28px;height:28px;border:none;background:var(--sf2);border-radius:50%;cursor:pointer;font-size:14px;color:var(--t1);display:flex;align-items:center;justify-content:center;flex-shrink:0">›</button>
+          </div>
+          <div style="text-align:right">
+            <div class="cal-div-total" style="font-size:11px;color:var(--green)">배당 0원</div>
+            <div class="cal-job-total" style="font-size:11px;color:var(--amber)"></div>
+          </div>
+        </div>
+      </div>
+      <div class="cg" id="cal-grid"></div>
+      <div style="display:flex;gap:8px;margin-bottom:10px">
+        <div style="display:flex;align-items:center;gap:4px"><div style="width:10px;height:10px;border-radius:2px;background:var(--tag-green-bg);border:.5px solid #1a5c35"></div><span style="font-size:9px;color:var(--t2)">배당</span></div>
+        <div style="display:flex;align-items:center;gap:4px"><div style="width:10px;height:10px;border-radius:2px;background:var(--tag-yellow-bg);border:.5px solid #5c3a00"></div><span style="font-size:9px;color:var(--t2)">부업</span></div>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <span class="clabel" style="margin-bottom:0">이달 배당 내역</span>
+          <span id="thismonth-div-total" style="font-size:11px;font-weight:600;color:var(--green)"></span>
+        </div>
+        <div id="thismonth-div-list"></div>
+      </div>
+    </div>
+
+    <!-- 히스토리 패널 -->
+    <div id="rec-panel-1" style="display:none;flex-direction:column;flex:1;overflow-y:auto;padding:10px 14px">
+      <!-- 연간 배당 히스토리 -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <span style="font-size:12px;font-weight:600;color:var(--t0)">연간 배당 히스토리</span>
+          <div style="display:flex;gap:4px">
+            <button id="hist-cc-btn" onclick="toggleHistCC()" style="font-size:9px;padding:2px 7px;border-radius:13px;border:.5px solid var(--border);background:var(--sf2);color:var(--t2);cursor:pointer">커버드콜</button>
+            <button id="hist-exp-btn" onclick="toggleHistExp()" style="font-size:9px;padding:2px 7px;border-radius:13px;border:.5px solid var(--border);background:var(--sf2);color:var(--t2);cursor:pointer">예상배당</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;margin-bottom:10px">
+          <div style="display:flex;align-items:center;gap:4px"><div style="width:10px;height:10px;background:rgba(55,53,47,.12);border:1px solid rgba(55,53,47,.2)"></div><span style="font-size:9px;color:var(--t2)">예상</span></div>
+          <div style="display:flex;align-items:center;gap:4px"><div style="width:10px;height:10px;background:rgba(42,122,80,.75)"></div><span style="font-size:9px;color:var(--t2)">일반배당</span></div>
+          <div style="display:flex;align-items:center;gap:4px"><div style="width:10px;height:10px;background:rgba(203,145,47,.8)"></div><span style="font-size:9px;color:var(--t2)">커버드콜</span></div>
+        </div>
+        <canvas id="hist-annual-chart" width="262" height="160" style="display:block"></canvas>
+      </div>
+
+      <!-- OCR로 추가된 배당 내역 -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <span style="font-size:12px;font-weight:600;color:var(--t0)">배당 수령 내역</span>
+          <select onchange="filterDivYear(this.value)" style="font-size:10px;padding:2px 6px;border:.5px solid var(--border-md);border-radius:6px;background:var(--sf1);color:var(--t0);cursor:pointer">
+            <option value="2026">2026년</option>
+            <option value="2025">2025년</option>
+            <option value="2024">2024년</option>
+            <option value="all">전체</option>
+          </select>
+        </div>
+        <div id="div-raw-list"></div>
+      </div>
+
+      <!-- 월별 배당 수입 -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <span style="font-size:12px;font-weight:600;color:var(--t0)">월별 배당 수입</span>
+          <div style="display:flex;gap:4px;align-items:center">
+            <select id="hist-yr-sel" onchange="setHistYear(this.value)" style="font-size:10px;padding:2px 6px;border:.5px solid var(--border-md);border-radius:6px;background:var(--sf1);color:var(--t0);cursor:pointer">
+              <option value="2026">2026년</option>
+              <option value="2025">2025년</option>
+              <option value="2024">2024년</option>
+              <option value="2023">2023년</option>
+            </select>
+            <button id="hist-mode-btn" onclick="toggleHistMode()" style="font-size:9px;padding:2px 7px;border-radius:13px;border:.5px solid var(--border);background:var(--sf2);color:var(--t2);cursor:pointer">유형별</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap" id="hist-month-legend">
+          <div style="display:flex;align-items:center;gap:3px"><div style="width:9px;height:9px;border-radius:2px;background:#4a9af0"></div><span style="font-size:9px;color:var(--t2)">남편</span></div>
+          <div style="display:flex;align-items:center;gap:3px"><div style="width:9px;height:9px;border-radius:2px;background:#e05555"></div><span style="font-size:9px;color:var(--t2)">아내</span></div>
+          <div style="display:flex;align-items:center;gap:3px"><div style="width:9px;height:9px;border-radius:2px;background:#8b6fe8"></div><span style="font-size:9px;color:var(--t2)">법인</span></div>
+        </div>
+        <canvas id="hist-month-chart" width="262" height="130" style="display:block"></canvas>
+        <div id="hist-yr-total" style="display:flex;gap:5px;margin-top:8px;flex-wrap:wrap"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 부스터 -->
+  <div class="screen" id="sc-timer">
+    <div class="sbar"><span class="sh">부스터</span><span class="st" id="boost-today-top">오늘 +0원 · -0일</span></div>
+    <div class="scroll">
+      <!-- 오늘 효과 요약 -->
+      <div style="background:var(--tag-green-bg);border:.5px solid #1a5c35;border-radius:8px;padding:12px 14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center">
+        <div><div style="font-size:10px;color:var(--t2);margin-bottom:3px">오늘 부스터 총액</div><div style="font-size:18px;font-weight:500;color:var(--amber)" id="boost-total">0원</div></div>
+        <div style="text-align:right"><div style="font-size:10px;color:var(--t2);margin-bottom:3px">은퇴 단축</div><div style="font-size:18px;font-weight:500;color:var(--green)" id="boost-days">-0일</div></div>
+      </div>
+
+      <!-- 1단: 카테고리 탭 -->
+      <div style="display:flex;gap:5px;margin-bottom:10px">
+        <div class="tab on" id="bcat0" onclick="setBCat(0)" style="flex:1;text-align:center">벌기</div>
+        <div class="tab" id="bcat1" onclick="setBCat(1)" style="flex:1;text-align:center">굴리기</div>
+        <div class="tab" id="bcat2" onclick="setBCat(2)" style="flex:1;text-align:center">줄이기</div>
+      </div>
+
+      <!-- 벌기 카테고리 -->
+      <div id="bcat-panel-0">
+        <div style="display:flex;gap:5px;margin-bottom:10px">
+          <div class="tab on" id="bt0" onclick="setBT(0)">부업</div>
+          <div class="tab" id="bt1" onclick="setBT(1)">야근</div>
+          <div class="tab" id="bt2" onclick="setBT(2)">당근</div>
+        </div>
+        <!-- 부업 패널 -->
+        <div id="bp-0">
+          <div class="tc">
+            <div style="font-size:11px;color:var(--t2)" id="tlbl">부업을 시작하면 은퇴가 당겨집니다</div>
+            <div class="tnum" id="tnum">00:00:00</div>
+            <div style="font-size:11px;color:var(--t2)" id="tsub">오늘 수입 예상: 0원</div>
+            <div class="tstats">
+              <div class="ts"><div class="tsl">은퇴 단축</div><div class="tsv" id="ts1">-0일</div></div>
+              <div class="ts"><div class="tsl">배당 추가</div><div class="tsv" id="ts2">+0원</div></div>
+              <div class="ts"><div class="tsl">이번달</div><div class="tsv" id="ts3">0만원</div></div>
+            </div>
+            <div class="jrow">
+              <div class="jb on" id="jb0" onclick="setJob(0)"><div style="font-size:15px">🛵</div><div class="jlbl on" id="jl0">배달알바</div></div>
+              <div class="jb" id="jb1" onclick="setJob(1)"><div style="font-size:15px">🚶</div><div class="jlbl" id="jl1">도보배달</div></div>
+              <div class="jb" id="jb2" onclick="setJob(2)"><div style="font-size:15px">💼</div><div class="jlbl" id="jl2">기타부업</div></div>
+            </div>
+            <button class="sbtn" id="tbtn" onclick="toggleTimer()">부스터 시작하기</button>
+          </div>
+        </div>
+        <!-- 야근 패널 -->
+        <div id="bp-1" style="display:none">
+          <div class="card">
+            <div class="clabel" style="margin-bottom:8px">야근 수당 입력</div>
+            <div style="display:flex;gap:6px;margin-bottom:10px">
+              <div class="preset-btn" onclick="setPreset('overtime',30)">3만원</div>
+              <div class="preset-btn" onclick="setPreset('overtime',50)">5만원</div>
+              <div class="preset-btn" onclick="setPreset('overtime',100)">10만원</div>
+              <div class="preset-btn" onclick="setPreset('overtime',150)">15만원</div>
+            </div>
+            <input type="number" id="overtime-amt" placeholder="직접 입력 (원)" style="width:100%;background:var(--sf2);border:.5px solid #2a4a35;border-radius:8px;color:var(--t0);font-size:14px;padding:9px 12px;margin-bottom:10px" oninput="updatePreview('overtime')">
+            <div style="background:var(--sf2);border:.5px solid var(--border);border-radius:8px;padding:9px 12px;margin-bottom:10px;display:flex;justify-content:space-between">
+              <span style="font-size:11px;color:var(--t2)">은퇴 단축 예상</span>
+              <span style="font-size:12px;font-weight:500;color:var(--green)" id="overtime-preview">-0일</span>
+            </div>
+            <button class="sbtn" onclick="addBooster('overtime')">야근 기록하기</button>
+          </div>
+        </div>
+        <!-- 당근 패널 -->
+        <div id="bp-2" style="display:none">
+          <div class="card">
+            <div class="clabel" style="margin-bottom:8px">당근마켓 판매 금액</div>
+            <div style="display:flex;gap:6px;margin-bottom:10px">
+              <div class="preset-btn" onclick="setPreset('carrot',10)">1만원</div>
+              <div class="preset-btn" onclick="setPreset('carrot',30)">3만원</div>
+              <div class="preset-btn" onclick="setPreset('carrot',50)">5만원</div>
+              <div class="preset-btn" onclick="setPreset('carrot',100)">10만원</div>
+            </div>
+            <input type="number" id="carrot-amt" placeholder="판매 금액 (원)" style="width:100%;background:var(--sf2);border:.5px solid #2a4a35;border-radius:8px;color:var(--t0);font-size:14px;padding:9px 12px;margin-bottom:8px" oninput="updatePreview('carrot')">
+            <input type="text" id="carrot-item" placeholder="판매 물건 (선택)" style="width:100%;background:var(--sf2);border:.5px solid #2a4a35;border-radius:8px;color:var(--t0);font-size:13px;padding:8px 12px;margin-bottom:10px">
+            <div style="background:var(--sf2);border:.5px solid var(--border);border-radius:8px;padding:9px 12px;margin-bottom:10px;display:flex;justify-content:space-between">
+              <span style="font-size:11px;color:var(--t2)">은퇴 단축 예상</span>
+              <span style="font-size:12px;font-weight:500;color:var(--green)" id="carrot-preview">-0일</span>
+            </div>
+            <button class="sbtn" onclick="addBooster('carrot')">당근 판매 기록하기</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 굴리기 카테고리 -->
+      <div id="bcat-panel-1" style="display:none">
+        <div style="display:flex;gap:5px;margin-bottom:10px;flex-wrap:wrap">
+        <div style="display:flex;gap:4px;margin-bottom:10px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch">
+          <div class="tab on" id="broll0" onclick="setBRoll(0)" style="white-space:nowrap;flex-shrink:0">배당재투자</div>
+          <div class="tab" id="broll1" onclick="setBRoll(1)" style="white-space:nowrap;flex-shrink:0">원금납입</div>
+          <div class="tab" id="broll2" onclick="setBRoll(2)" style="white-space:nowrap;flex-shrink:0">거치금</div>
+          <div class="tab" id="broll3" onclick="setBRoll(3)" style="white-space:nowrap;flex-shrink:0">절세계좌</div>
+        </div>
+        </div>
+        <!-- 배당재투자 -->
+        <div id="brollp-0">
+          <div class="card">
+            <div class="clabel" style="margin-bottom:8px">배당 재투자</div>
+
+            <!-- 이달 수령 배당 기준 표시 -->
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+              <span style="font-size:11px;color:var(--t2)">이달 수령 배당</span>
+              <span style="font-size:13px;font-weight:600;color:var(--t0)" id="reinvest-base-total">0원</span>
+            </div>
+
+            <!-- 슬라이더 -->
+            <input type="range" id="reinvest-slider" min="0" max="100" value="100"
+              style="width:100%;accent-color:var(--green);margin-bottom:6px"
+              oninput="updateReinvestSlider()">
+
+            <!-- 비율 + 금액 -->
+            <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px">
+              <span style="font-size:22px;font-weight:600;color:var(--green)" id="reinvest-pct-display">100%</span>
+              <span style="font-size:15px;font-weight:500;color:var(--t0)" id="reinvest-amt-display">0원 재투자</span>
+            </div>
+
+            <!-- 은퇴 단축 + 계산 근거 -->
+            <div style="background:var(--tag-green-bg);border:.5px solid rgba(42,122,80,.2);border-radius:8px;padding:10px 14px;margin-bottom:12px">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+                <span style="font-size:12px;color:var(--t2)">은퇴 단축 예상</span>
+                <span style="font-size:18px;font-weight:700;color:var(--green)" id="reinvest-preview">-0일</span>
+              </div>
+              <div id="reinvest-calc" style="border-top:.5px solid rgba(42,122,80,.15);padding-top:8px;display:flex;flex-direction:column;gap:4px"></div>
+            </div>
+
+            <input type="hidden" id="reinvest-amt" value="0">
+            <button class="sbtn" onclick="addBooster('reinvest')">재투자 기록하기</button>
+          </div>
+        </div>
+        <!-- 원금 추가 납입 -->
+        <div id="brollp-1" style="display:none">
+          <div class="card">
+            <div class="clabel" style="margin-bottom:4px">원금 추가 납입</div>
+            <div style="font-size:10px;color:var(--t2);margin-bottom:10px">월 정기 적립 외 추가로 투자하는 금액입니다</div>
+            <div style="display:flex;gap:6px;margin-bottom:10px">
+              <div class="preset-btn" onclick="setPreset('principal',100)">10만원</div>
+              <div class="preset-btn" onclick="setPreset('principal',300)">30만원</div>
+              <div class="preset-btn" onclick="setPreset('principal',500)">50만원</div>
+              <div class="preset-btn" onclick="setPreset('principal',1000)">100만원</div>
+            </div>
+            <input type="number" id="principal-amt" placeholder="납입 금액 (원)" style="width:100%;background:var(--sf2);border:.5px solid #2a4a35;border-radius:8px;color:var(--t0);font-size:14px;padding:9px 12px;margin-bottom:10px" oninput="updatePreview('principal')">
+            <div style="background:var(--sf2);border:.5px solid var(--border);border-radius:8px;padding:9px 12px;margin-bottom:10px;display:flex;justify-content:space-between">
+              <span style="font-size:11px;color:var(--t2)">은퇴 단축 예상</span>
+              <span style="font-size:12px;font-weight:500;color:var(--green)" id="principal-preview">-0일</span>
+            </div>
+            <button class="sbtn" onclick="addBooster('principal')">납입 기록하기</button>
+          </div>
+        </div>
+        <!-- 거치금 -->
+        <div id="brollp-2" style="display:none">
+          <div class="card">
+            <div class="clabel" style="margin-bottom:4px">거치금 일시 추가</div>
+            <div style="font-size:10px;color:var(--t2);margin-bottom:10px">보너스·퇴직금·상속 등 목돈을 일시 투자합니다</div>
+            <div style="display:flex;gap:6px;margin-bottom:10px">
+              <div class="preset-btn" onclick="setPreset('lumpsum',5000)">500만원</div>
+              <div class="preset-btn" onclick="setPreset('lumpsum',10000)">1,000만원</div>
+              <div class="preset-btn" onclick="setPreset('lumpsum',30000)">3,000만원</div>
+            </div>
+            <input type="number" id="lumpsum-amt" placeholder="거치 금액 (원)" style="width:100%;background:var(--sf2);border:.5px solid #2a4a35;border-radius:8px;color:var(--t0);font-size:14px;padding:9px 12px;margin-bottom:10px" oninput="updatePreview('lumpsum')">
+            <div style="background:var(--sf2);border:.5px solid var(--border);border-radius:8px;padding:9px 12px;margin-bottom:10px;display:flex;justify-content:space-between">
+              <span style="font-size:11px;color:var(--t2)">은퇴 단축 예상</span>
+              <span style="font-size:12px;font-weight:500;color:var(--green)" id="lumpsum-preview">-0일</span>
+            </div>
+            <button class="sbtn" onclick="addBooster('lumpsum')">거치금 기록하기</button>
+          </div>
+        </div>
+        <!-- 절세계좌 -->
+        <div id="brollp-3" style="display:none">
+          <div class="card">
+            <div class="clabel" style="margin-bottom:4px">절세계좌 납입</div>
+            <div style="font-size:10px;color:var(--t2);margin-bottom:10px">절세 효과로 실질 수익률이 올라가 은퇴가 앞당겨집니다</div>
+            <div style="display:flex;gap:5px;margin-bottom:10px;flex-wrap:wrap">
+              <div class="preset-btn" onclick="setTaxAcct('ISA')">ISA</div>
+              <div class="preset-btn" onclick="setTaxAcct('연금저축')">연금저축</div>
+              <div class="preset-btn" onclick="setTaxAcct('IRP')">IRP</div>
+            </div>
+            <div style="background:var(--sf2);border-radius:8px;padding:8px 12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center">
+              <span style="font-size:11px;color:var(--t2)">선택 계좌</span>
+              <span style="font-size:12px;font-weight:500;color:var(--tag-blue-fg)" id="tax-acct-sel">ISA</span>
+            </div>
+            <div style="display:flex;gap:6px;margin-bottom:10px">
+              <div class="preset-btn" onclick="setPreset('taxacct',200)">20만원</div>
+              <div class="preset-btn" onclick="setPreset('taxacct',400)">40만원</div>
+              <div class="preset-btn" onclick="setPreset('taxacct',1000)">100만원</div>
+              <div class="preset-btn" onclick="setPreset('taxacct',2000)">200만원</div>
+            </div>
+            <input type="number" id="taxacct-amt" placeholder="납입 금액 (원)" style="width:100%;background:var(--sf2);border:.5px solid #2a4a35;border-radius:8px;color:var(--t0);font-size:14px;padding:9px 12px;margin-bottom:10px" oninput="updatePreview('taxacct')">
+            <div style="background:var(--sf2);border-radius:8px;padding:9px 12px;margin-bottom:10px">
+              <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+                <span style="font-size:11px;color:var(--t2)">은퇴 단축 예상</span>
+                <span style="font-size:12px;font-weight:500;color:var(--green)" id="taxacct-preview">-0일</span>
+              </div>
+              <div style="font-size:10px;color:var(--t2)">절세 효과 반영 (ISA 9.9% → 실질 수익률 +1~2%)</div>
+            </div>
+            <button class="sbtn" onclick="addBooster('taxacct')">절세계좌 납입 기록하기</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 줄이기 카테고리 -->
+      <div id="bcat-panel-2" style="display:none">
+        <div style="display:flex;gap:5px;margin-bottom:10px;flex-wrap:wrap">
+        <div style="display:flex;gap:4px;margin-bottom:10px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch">
+          <div class="tab on" id="bsave0" onclick="setBSave(0)" style="white-space:nowrap;flex-shrink:0">절약</div>
+          <div class="tab" id="bsave1" onclick="setBSave(1)" style="white-space:nowrap;flex-shrink:0">보험정리</div>
+          <div class="tab" id="bsave2" onclick="setBSave(2)" style="white-space:nowrap;flex-shrink:0">구독해지</div>
+          <div class="tab" id="bsave3" onclick="setBSave(3)" style="white-space:nowrap;flex-shrink:0">고정비절감</div>
+        </div>
+        </div>
+        <!-- 절약 -->
+        <div id="bsavep-0">
+          <div class="card">
+            <div class="clabel" style="margin-bottom:8px">오늘 절약한 금액</div>
+            <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap">
+              <div class="preset-btn" onclick="setPreset('saving',5)">외식절약 5천</div>
+              <div class="preset-btn" onclick="setPreset('saving',10)">배달절약 1만</div>
+              <div class="preset-btn" onclick="setPreset('saving',3)">카페절약 3천</div>
+            </div>
+            <input type="number" id="saving-amt" placeholder="절약 금액 (원)" style="width:100%;background:var(--sf2);border:.5px solid #2a4a35;border-radius:8px;color:var(--t0);font-size:14px;padding:9px 12px;margin-bottom:10px" oninput="updatePreview('saving')">
+            <div style="background:var(--sf2);border:.5px solid var(--border);border-radius:8px;padding:9px 12px;margin-bottom:10px;display:flex;justify-content:space-between">
+              <span style="font-size:11px;color:var(--t2)">은퇴 단축 예상</span>
+              <span style="font-size:12px;font-weight:500;color:var(--green)" id="saving-preview">-0일</span>
+            </div>
+            <button class="sbtn" onclick="addBooster('saving')">절약 기록하기</button>
+          </div>
+        </div>
+        <!-- 보험정리 -->
+        <div id="bsavep-1" style="display:none">
+          <div class="card">
+            <div class="clabel" style="margin-bottom:4px">보험 해지/다이어트</div>
+            <div style="font-size:10px;color:var(--t2);margin-bottom:10px">불필요한 보험을 해지하면 월 고정비가 줄어 목표 자산이 낮아집니다</div>
+            <div style="display:flex;gap:6px;margin-bottom:10px">
+              <div class="preset-btn" onclick="setPreset('insurance',30)">3만원/월</div>
+              <div class="preset-btn" onclick="setPreset('insurance',50)">5만원/월</div>
+              <div class="preset-btn" onclick="setPreset('insurance',100)">10만원/월</div>
+            </div>
+            <input type="number" id="insurance-amt" placeholder="월 절감액 (원)" style="width:100%;background:var(--sf2);border:.5px solid #2a4a35;border-radius:8px;color:var(--t0);font-size:14px;padding:9px 12px;margin-bottom:10px" oninput="updatePreview('insurance')">
+            <div style="background:var(--sf2);border-radius:8px;padding:9px 12px;margin-bottom:10px">
+              <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+                <span style="font-size:11px;color:var(--t2)">은퇴 단축 예상</span>
+                <span style="font-size:12px;font-weight:500;color:var(--green)" id="insurance-preview">-0일</span>
+              </div>
+              <div style="font-size:10px;color:var(--t2)">월 고정비 감소 → 목표 자산 감소 → 은퇴 앞당겨짐</div>
+            </div>
+            <button class="sbtn" onclick="addBooster('insurance')">보험 정리 기록하기</button>
+          </div>
+        </div>
+        <!-- 구독해지 -->
+        <div id="bsavep-2" style="display:none">
+          <div class="card">
+            <div class="clabel" style="margin-bottom:4px">구독 서비스 해지</div>
+            <div style="font-size:10px;color:var(--t2);margin-bottom:10px">안 쓰는 구독을 끊으면 매달 그 금액이 투자로 돌아옵니다</div>
+            <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap">
+              <div class="preset-btn" onclick="setPreset('subscription',17)">넷플릭스 17,000</div>
+              <div class="preset-btn" onclick="setPreset('subscription',8)">유튜브 8,000</div>
+              <div class="preset-btn" onclick="setPreset('subscription',9)">기타 9,000</div>
+            </div>
+            <input type="number" id="subscription-amt" placeholder="월 구독료 (원)" style="width:100%;background:var(--sf2);border:.5px solid #2a4a35;border-radius:8px;color:var(--t0);font-size:14px;padding:9px 12px;margin-bottom:10px" oninput="updatePreview('subscription')">
+            <div style="background:var(--sf2);border:.5px solid var(--border);border-radius:8px;padding:9px 12px;margin-bottom:10px;display:flex;justify-content:space-between">
+              <span style="font-size:11px;color:var(--t2)">은퇴 단축 예상</span>
+              <span style="font-size:12px;font-weight:500;color:var(--green)" id="subscription-preview">-0일</span>
+            </div>
+            <button class="sbtn" onclick="addBooster('subscription')">구독 해지 기록하기</button>
+          </div>
+        </div>
+        <!-- 고정비절감 -->
+        <div id="bsavep-3" style="display:none">
+          <div class="card">
+            <div class="clabel" style="margin-bottom:4px">고정비 절감</div>
+            <div style="font-size:10px;color:var(--t2);margin-bottom:10px">통신비·관리비·교통비 등 고정 지출을 낮춥니다</div>
+            <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap">
+              <div class="preset-btn" onclick="setPreset('fixed',10)">통신비 1만</div>
+              <div class="preset-btn" onclick="setPreset('fixed',20)">통신비 2만</div>
+              <div class="preset-btn" onclick="setPreset('fixed',50)">관리비 5만</div>
+            </div>
+            <input type="number" id="fixed-amt" placeholder="월 절감액 (원)" style="width:100%;background:var(--sf2);border:.5px solid #2a4a35;border-radius:8px;color:var(--t0);font-size:14px;padding:9px 12px;margin-bottom:10px" oninput="updatePreview('fixed')">
+            <div style="background:var(--sf2);border:.5px solid var(--border);border-radius:8px;padding:9px 12px;margin-bottom:10px;display:flex;justify-content:space-between">
+              <span style="font-size:11px;color:var(--t2)">은퇴 단축 예상</span>
+              <span style="font-size:12px;font-weight:500;color:var(--green)" id="fixed-preview">-0일</span>
+            </div>
+            <button class="sbtn" onclick="addBooster('fixed')">고정비 절감 기록하기</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 이번달 기록 -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <span style="font-size:12px;font-weight:500;color:var(--t0)">이번달 부스터</span>
+          <span style="font-size:11px;color:var(--green)" id="monthly-boost-total">총 154,000원 · -78일</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin-bottom:10px">
+          <div style="background:var(--sf2);border:.5px solid var(--border);border-radius:8px;padding:7px;text-align:center"><div style="font-size:9px;color:var(--t2);margin-bottom:2px">벌기</div><div style="font-size:12px;font-weight:500;color:var(--amber)" id="monthly-earn">154,000원</div></div>
+          <div style="background:var(--sf2);border:.5px solid var(--border);border-radius:8px;padding:7px;text-align:center"><div style="font-size:9px;color:var(--t2);margin-bottom:2px">굴리기</div><div style="font-size:12px;font-weight:500;color:var(--tag-blue-fg)" id="monthly-roll">—</div></div>
+          <div style="background:var(--sf2);border:.5px solid var(--border);border-radius:8px;padding:7px;text-align:center"><div style="font-size:9px;color:var(--t2);margin-bottom:2px">줄이기</div><div style="font-size:12px;font-weight:500;color:var(--green)" id="monthly-cut">—</div></div>
+        </div>
+        <div id="boost-log">
+          <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:.5px solid #1a2e22"><span style="font-size:11px;color:var(--t1)">벌기 · 배달알바 (4/5)</span><span style="font-size:11px;color:var(--amber)">+45,000원 · -23일</span></div>
+          <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:.5px solid #1a2e22"><span style="font-size:11px;color:var(--t1)">벌기 · 도보배달 (4/12)</span><span style="font-size:11px;color:var(--amber)">+28,000원 · -14일</span></div>
+          <div style="display:flex;justify-content:space-between;padding:6px 0"><span style="font-size:11px;color:var(--t1)">벌기 · 기타부업 (4/19)</span><span style="font-size:11px;color:var(--amber)">+81,000원 · -41일</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 시뮬레이터 -->
+  <div class="screen" id="sc-sim">
+    <div class="sbar"><span class="sh">시뮬레이터</span><span class="st" id="sim-badge-top">달성 가능</span></div>
+    <div class="scroll">
+      <div class="tab-row">
+        <div class="tab on" id="st0" onclick="setST(0)">기본</div>
+        <div class="tab" id="st1" onclick="setST(1)">부업 추가</div>
+        <div class="tab" id="st2" onclick="setST(2)">배당률 조정</div>
+      </div>
+      <div class="sl-row"><span class="sl-label">월 투자금</span><input type="range" min="10" max="500" step="10" value="50" id="sim-inv"><span class="sl-val" id="sim-inv-v">50만</span></div>
+      <div class="sl-row" id="extra-row" style="display:none"><span class="sl-label" style="color:var(--amber)">+ 부업</span><input type="range" class="am" min="0" max="300" step="10" value="0" id="sim-extra"><span style="font-size:11px;font-weight:500;color:var(--amber);min-width:38px;text-align:right" id="sim-extra-v">0만</span></div>
+      <div class="sl-row"><span class="sl-label">배당률</span><input type="range" min="3" max="18" step="0.5" value="8" id="sim-yield"><span class="sl-val" id="sim-yield-v">8%</span></div>
+      <div style="background:var(--sf1);border-radius:8px;padding:12px;margin-bottom:9px">
+        <div style="font-size:10px;color:var(--t2);margin-bottom:8px">배당금 성장 곡선</div>
+        <canvas id="sim-chart" width="262" height="130" style="display:block"></canvas>
+        <div style="display:flex;gap:10px;margin-top:6px">
+          <div style="display:flex;align-items:center;gap:4px"><div style="width:14px;height:2px;background:#2ecc8a;border-radius:1px"></div><span style="font-size:9px;color:var(--t2)">기본</span></div>
+          <div id="legend-extra" style="display:none;align-items:center;gap:4px"><div style="width:14px;height:0;border-top:2px dashed #ef9f27;border-radius:1px"></div><span style="font-size:9px;color:var(--t2)">부업추가</span></div>
+          <div style="display:flex;align-items:center;gap:4px"><div style="width:14px;height:0;border-top:1px dashed rgba(239,159,39,.4)"></div><span style="font-size:9px;color:var(--t2)">목표 300만</span></div>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:0">
+        <div class="rrow"><span style="font-size:12px;color:var(--t2)">기본 달성 시기</span><span style="font-size:12px;font-weight:500;color:var(--green)" id="sim-achieve">계산중</span></div>
+        <div class="rrow" id="extra-result" style="display:none"><span style="font-size:12px;color:var(--t2)">부업 포함 달성</span><span style="font-size:12px;font-weight:500;color:var(--amber)" id="sim-achieve-extra">-</span></div>
+        <div class="rrow"><span style="font-size:12px;color:var(--t2)">목표 대비</span><span style="font-size:12px;font-weight:500;color:var(--green)" id="sim-gap">-</span></div>
+        <div class="rrow" id="shortcut-row" style="display:none;border-bottom:0"><span style="font-size:12px;color:var(--amber)">부업 단축 효과</span><span style="font-size:12px;font-weight:500;color:var(--amber)" id="shortcut-val">-</span></div>
+      </div>
+      <!-- 시뮬레이션 저장 -->
+      <div style="margin-top:9px;display:flex;gap:6px;align-items:center">
+        <input type="text" id="sim-save-name" placeholder="시뮬레이션 이름 (예: 부업+배달 시나리오)" style="flex:1;background:var(--sf2);border:.5px solid #2a4a35;border-radius:8px;color:var(--t0);font-size:12px;padding:8px 10px">
+        <button onclick="saveSim()" style="flex:0 0 auto;height:36px;padding:0 12px;background:var(--tag-green-bg);border:.5px solid #2ecc8a;border-radius:8px;color:var(--green);font-size:11px;cursor:pointer;white-space:nowrap">저장</button>
+      </div>
+      <!-- 저장된 시뮬레이션 목록 -->
+      <div id="saved-sims-wrap" style="margin-top:9px"></div>
+    </div>
+  </div>
+
+  <!-- MY -->
+  <div class="screen" id="sc-my">
+    <div class="sbar">
+      <span class="sh">MY</span>
+      <div style="display:flex;gap:6px;align-items:center">
+      <span id="auth-chip" onclick="openAuth()" style="font-size:11px;color:var(--t2);cursor:pointer;padding:3px 8px;border:.5px solid var(--border);border-radius:13px;background:var(--sf2)">☁️ 로그인</span>
+      <span onclick="openApiSettings()" style="font-size:11px;color:var(--tag-blue-fg);cursor:pointer;padding:3px 8px;border:.5px solid rgba(51,126,169,.3);border-radius:13px;background:var(--tag-blue-bg)">🔑 API 설정</span>
+      </div>
+    </div>
+
+  <!-- API 키 설정 모달 -->
+  <div id="api-modal" style="display:none;position:absolute;inset:0;background:rgba(0,0,0,.4);z-index:30;align-items:flex-end">
+    <div style="background:var(--bg0);border-radius:13px 13px 0 0;padding:20px 16px 30px;width:100%;box-shadow:0 -4px 20px rgba(55,53,47,.15)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <span style="font-size:14px;font-weight:600;color:var(--t0)">🔑 Anthropic API 키</span>
+        <span onclick="closeApiSettings()" style="font-size:13px;color:var(--t2);cursor:pointer;padding:4px 8px">닫기</span>
+      </div>
+      <div style="font-size:12px;color:var(--t2);margin-bottom:12px;line-height:1.6">
+        OCR 기능 사용을 위해 API 키가 필요합니다.<br>
+        <a href="https://console.anthropic.com" target="_blank" style="color:var(--tag-blue-fg)">console.anthropic.com</a>에서 발급 받으세요.<br>
+        키는 이 기기에만 저장되며 외부로 전송되지 않습니다.
+      </div>
+      <input type="password" id="api-key-input"
+        placeholder="sk-ant-..."
+        style="width:100%;background:var(--sf2);border:1px solid var(--border-md);border-radius:8px;color:var(--t0);font-size:13px;padding:10px 12px;margin-bottom:10px;font-family:monospace">
+      <div id="api-key-status" style="font-size:11px;color:var(--t2);margin-bottom:12px;min-height:16px"></div>
+      <button onclick="saveApiKey()" class="sbtn" style="margin-top:0">저장하기</button>
+      <button onclick="clearApiKey()" style="width:100%;height:36px;background:transparent;border:.5px solid var(--border);border-radius:8px;color:var(--t2);font-size:12px;cursor:pointer;margin-top:8px;font-family:inherit">키 삭제</button>
+    </div>
+  </div>
+    <div class="scroll">
+      <div class="myprof">
+        <div class="myav">🥔</div>
+        <div style="flex:1">
+          <div id="my-nickname" style="font-size:14px;font-weight:500;color:var(--t0);margin-bottom:4px">감자님</div>
+          <div><span class="bp bp-g">🥔 Lv.2</span><span class="bp bp-a">🛵 3회</span><span class="bp bp-p">🔥 5일</span></div>
+        </div>
+        <div style="text-align:right"><div style="font-size:9px;color:var(--t2)">팔로워</div><div style="font-size:16px;font-weight:500;color:var(--green)">12</div></div>
+      </div>
+      <!-- 미니 로드맵 -->
+      <div class="card">
+        <div class="secthd">
+          <span class="sectitle">은퇴 로드맵</span>
+          <div style="display:flex;gap:6px;align-items:center">
+            <span onclick="openRoadmapResult()" style="font-size:10px;color:var(--green);cursor:pointer;padding:2px 8px;border:.5px solid rgba(42,122,80,.3);border-radius:13px;background:var(--tag-green-bg)">결과 보기 ›</span>
+            <button onclick="openSetup()" style="font-size:10px;padding:3px 9px;border:none;border-radius:13px;background:var(--sf2);color:var(--t2);cursor:pointer;font-family:inherit">⚙ 재설정</button>
+          </div>
+        </div>
+        <canvas id="mini-rm" width="262" height="80" style="display:block;margin-bottom:6px"></canvas>
+        <div style="display:flex;justify-content:space-between;font-size:10px">
+          <span style="color:var(--green)">✓ 현재 위치 (8%)</span>
+          <span style="color:var(--amber)">🏆 2032년 4월 목표</span>
+        </div>
+      </div>
+      <!-- 배당내역 OCR -->
+      <div class="card">
+        <div class="secthd">
+          <span class="sectitle">배당 내역 입력</span>
+          <span style="font-size:10px;color:var(--t2)">증권사 배당내역 화면</span>
+        </div>
+        <div style="font-size:12px;color:var(--t2);margin-bottom:10px;line-height:1.6">
+          증권사 앱 → 배당내역 조회 화면을 캡처하면<br>자동으로 히스토리에 반영됩니다
+        </div>
+        <div style="display:flex;gap:8px">
+          <button onclick="triggerDivOCR()" class="sbtn" style="margin-top:0;background:var(--tag-blue-bg);color:var(--tag-blue-fg);border:.5px solid rgba(51,126,169,.3);font-size:13px">
+            📷 배당내역 스크린샷 올리기
+          </button>
+        </div>
+        <input type="file" id="div-ocr-input" accept="image/*" style="display:none" onchange="handleDivOCR(this)">
+        <div id="div-ocr-loading" style="display:none;padding:12px 0;text-align:center">
+          <div style="font-size:12px;color:var(--t2);margin-bottom:4px">배당내역 분석중...</div>
+          <div style="font-size:11px;color:var(--t3)">종목명 · 금액 · 날짜를 읽어옵니다</div>
+        </div>
+        <div id="div-ocr-result" style="display:none;margin-top:10px"></div>
+      </div>
+
+      <!-- 보유종목 -->
+      <div class="card">
+        <div class="secthd">
+          <span class="sectitle">보유 종목</span>
+          <div style="display:flex;gap:6px">
+            <span id="quote-refresh-btn" onclick="refreshQuotes()" style="font-size:10px;color:var(--amber);cursor:pointer;padding:3px 8px;border:.5px solid rgba(203,145,47,.35);border-radius:13px;background:var(--tag-yellow-bg)">📈 시세</span>
+            <span onclick="triggerHoldingOCR()" style="font-size:10px;color:var(--tag-blue-fg);cursor:pointer;padding:3px 8px;border:.5px solid rgba(51,126,169,.3);border-radius:13px;background:var(--tag-blue-bg)">📷 잔고 OCR</span>
+            <span onclick="addHoldingManual()" style="font-size:10px;color:var(--green);cursor:pointer;padding:3px 8px;border:.5px solid rgba(42,122,80,.3);border-radius:13px;background:var(--tag-green-bg)">+ 추가</span>
+          </div>
+        </div>
+        <input type="file" id="holding-ocr-input" accept="image/*" style="display:none" onchange="handleHoldingOCR(this)">
+        <div id="holdings-list"></div>
+        <div id="ocr-loading" style="display:none;padding:12px 0;text-align:center">
+          <div style="font-size:12px;color:var(--t2);margin-bottom:4px">잔고 화면 분석중...</div>
+          <div style="font-size:11px;color:var(--t3)">종목명 · 수량 · 배당률을 읽어옵니다</div>
+        </div>
+      </div>
+      <!-- 뱃지 -->
+      <div class="secthd"><span class="sectitle">내 뱃지</span><span style="font-size:10px;color:var(--green)">전체보기</span></div>
+      <div style="font-size:10px;color:var(--t2);margin-bottom:8px">달성 4개 · 잠금 8개</div>
+      <div class="bgrid">
+
+        <!-- 달성 뱃지 -->
+        <div class="bgc">
+          <div style="font-size:18px">✅</div>
+          <div style="flex:1">
+            <div style="font-size:10px;color:var(--t0);font-weight:500">첫 배당</div>
+            <div style="font-size:9px;color:var(--t2);margin-top:1px">2025.01.03 달성</div>
+            <div class="bgbar"><div class="bgfill" style="width:100%;background:#2ecc8a"></div></div>
+          </div>
+        </div>
+
+        <div class="bgc">
+          <div style="font-size:18px">📅</div>
+          <div style="flex:1">
+            <div style="font-size:10px;color:var(--t0);font-weight:500">7일 연속출석</div>
+            <div style="font-size:9px;color:var(--t2);margin-top:1px">5 / 7일</div>
+            <div class="bgbar"><div class="bgfill" style="width:71%;background:#2ecc8a"></div></div>
+          </div>
+        </div>
+
+        <div class="bgc">
+          <div style="font-size:18px">🛵</div>
+          <div style="flex:1">
+            <div style="font-size:10px;color:var(--t0);font-weight:500">배달의 감자</div>
+            <div style="font-size:9px;color:var(--t2);margin-top:1px">배달부업 3회</div>
+            <div class="bgbar"><div class="bgfill" style="width:30%;background:#ef9f27"></div></div>
+          </div>
+        </div>
+
+        <div class="bgc">
+          <div style="font-size:18px">☕</div>
+          <div style="flex:1">
+            <div style="font-size:10px;color:var(--t0);font-weight:500">커피값 독립</div>
+            <div style="font-size:9px;color:var(--green);margin-top:1px">달성 완료!</div>
+            <div class="bgbar"><div class="bgfill" style="width:100%;background:#2ecc8a"></div></div>
+          </div>
+        </div>
+
+        <!-- 진행중 뱃지 -->
+        <div class="bgc">
+          <div style="font-size:18px">🔥</div>
+          <div style="flex:1">
+            <div style="font-size:10px;color:var(--t0);font-weight:500">30일 연속출석</div>
+            <div style="font-size:9px;color:var(--t2);margin-top:1px">5 / 30일</div>
+            <div class="bgbar"><div class="bgfill" style="width:17%;background:#ef9f27"></div></div>
+          </div>
+        </div>
+
+        <div class="bgc">
+          <div style="font-size:18px">🥩</div>
+          <div style="flex:1">
+            <div style="font-size:10px;color:var(--t0);font-weight:500">치킨값 독립</div>
+            <div style="font-size:9px;color:var(--t2);margin-top:1px">월배당 3만원 목표</div>
+            <div class="bgbar"><div class="bgfill" style="width:81%;background:#ef9f27"></div></div>
+          </div>
+        </div>
+
+        <!-- 잠금 뱃지 -->
+        <div class="bgc" style="opacity:.35">
+          <div style="font-size:18px">✂️</div>
+          <div style="flex:1">
+            <div style="font-size:10px;color:var(--t0);font-weight:500">짠돌이 인증</div>
+            <div style="font-size:9px;color:var(--t2);margin-top:1px">이달 절약 10만원</div>
+            <div class="bgbar"><div class="bgfill" style="width:0;background:#3a5a48"></div></div>
+          </div>
+        </div>
+
+        <div class="bgc" style="opacity:.35">
+          <div style="font-size:18px">🥕</div>
+          <div style="flex:1">
+            <div style="font-size:10px;color:var(--t0);font-weight:500">당근이세요?</div>
+            <div style="font-size:9px;color:var(--t2);margin-top:1px">당근마켓 3회 판매</div>
+            <div class="bgbar"><div class="bgfill" style="width:0;background:#3a5a48"></div></div>
+          </div>
+        </div>
+
+        <div class="bgc" style="opacity:.35">
+          <div style="font-size:18px">🌙</div>
+          <div style="flex:1">
+            <div style="font-size:10px;color:var(--t0);font-weight:500">야근의 달인</div>
+            <div style="font-size:9px;color:var(--t2);margin-top:1px">이달 야근 50만원</div>
+            <div class="bgbar"><div class="bgfill" style="width:0;background:#3a5a48"></div></div>
+          </div>
+        </div>
+
+        <div class="bgc" style="opacity:.35">
+          <div style="font-size:18px">🥔</div>
+          <div style="flex:1">
+            <div style="font-size:10px;color:var(--t0);font-weight:500">감자밭 농부</div>
+            <div style="font-size:9px;color:var(--t2);margin-top:1px">보유종목 5개 이상</div>
+            <div class="bgbar"><div class="bgfill" style="width:0;background:#3a5a48"></div></div>
+          </div>
+        </div>
+
+        <div class="bgc" style="opacity:.35">
+          <div style="font-size:18px">🏋️</div>
+          <div style="flex:1">
+            <div style="font-size:10px;color:var(--t0);font-weight:500">직장인의 반란</div>
+            <div style="font-size:9px;color:var(--t2);margin-top:1px">부스터가 월급의 10%</div>
+            <div class="bgbar"><div class="bgfill" style="width:0;background:#3a5a48"></div></div>
+          </div>
+        </div>
+
+        <div class="bgc" style="opacity:.35">
+          <div style="font-size:18px">🚨</div>
+          <div style="flex:1">
+            <div style="font-size:10px;color:var(--t0);font-weight:500">소득세 신고각</div>
+            <div style="font-size:9px;color:var(--t2);margin-top:1px">금융소득 2000만원 초과</div>
+            <div class="bgbar"><div class="bgfill" style="width:0;background:#3a5a48"></div></div>
+          </div>
+        </div>
+
+        <!-- FIRE 뱃지 -->
+        <div class="bgc" style="opacity:.35">
+          <div style="font-size:18px">🪖</div>
+          <div style="flex:1">
+            <div style="font-size:10px;color:var(--amber);font-weight:500">파이어족 훈련병</div>
+            <div style="font-size:9px;color:var(--t2);margin-top:1px">월급독립 50% 달성</div>
+            <div class="bgbar"><div class="bgfill" style="width:0;background:#ef9f27"></div></div>
+          </div>
+        </div>
+
+        <div class="bgc" style="opacity:.35">
+          <div style="font-size:18px">🔫</div>
+          <div style="flex:1">
+            <div style="font-size:10px;color:var(--amber);font-weight:500">파이어족 예비군</div>
+            <div style="font-size:9px;color:var(--t2);margin-top:1px">월급독립 80% 달성</div>
+            <div class="bgbar"><div class="bgfill" style="width:0;background:#ef9f27"></div></div>
+          </div>
+        </div>
+
+        <div class="bgc" style="opacity:.35">
+          <div style="font-size:18px">🔥</div>
+          <div style="flex:1">
+            <div style="font-size:10px;color:var(--amber);font-weight:500">파이어족 현역</div>
+            <div style="font-size:9px;color:var(--t2);margin-top:1px">월급독립 100% 달성!</div>
+            <div class="bgbar"><div class="bgfill" style="width:0;background:#ef9f27"></div></div>
+          </div>
+        </div>
+
+        <div class="bgc" style="opacity:.35">
+          <div style="font-size:18px">👑</div>
+          <div style="flex:1">
+            <div style="font-size:10px;color:var(--amber);font-weight:500">월급? 그게 뭔데</div>
+            <div style="font-size:9px;color:var(--t2);margin-top:1px">배당 &gt; 전 직장 월급</div>
+            <div class="bgbar"><div class="bgfill" style="width:0;background:#ef9f27"></div></div>
+          </div>
+        </div>
+
+      </div>
+      <!-- 피드 (주석처리됨 - 나중에 활성화)
+      <div class="card" style="opacity:.4">
+        <div class="clabel">커뮤니티 피드 (준비중)</div>
+      </div>
+      -->
+    </div>
+  </div>
+
+  <!-- 은퇴 로드맵 결과 모달 -->
+  <div id="roadmap-modal" style="display:none;position:absolute;inset:0;background:var(--bg0);z-index:40;flex-direction:column;overflow-y:auto">
+    <div style="padding:20px 18px 12px;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;border-bottom:.5px solid var(--border)">
+      <span style="font-size:15px;font-weight:600;color:var(--t0)">월급독립 시뮬레이션</span>
+      <span onclick="closeRoadmapResult()" style="font-size:13px;color:var(--t2);cursor:pointer;padding:4px 8px">닫기</span>
+    </div>
+    <div style="padding:16px 16px 30px">
+      <!-- 달성 헤더 -->
+      <div id="rm-header" style="background:var(--sf1);border:.5px solid rgba(42,122,80,.2);border-radius:13px;padding:20px 16px;margin-bottom:14px;text-align:center">
+        <div style="font-size:28px;margin-bottom:8px">🎉</div>
+        <div style="font-size:18px;font-weight:700;color:var(--t0);margin-bottom:4px">월급독립 달성 예상!</div>
+        <div style="font-size:13px;color:var(--t2);margin-bottom:10px">지금으로부터</div>
+        <div style="font-size:34px;font-weight:700;color:var(--green)" id="rm-years">—</div>
+        <div style="font-size:13px;color:var(--t2);margin-top:4px" id="rm-date">—</div>
+      </div>
+      <!-- 요약 카드 2x2 -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">
+        <div class="card" style="margin-bottom:0">
+          <div class="clabel">목표 달성 시점</div>
+          <div class="cval" id="rm-achieve">—</div>
+        </div>
+        <div class="card" style="margin-bottom:0">
+          <div class="clabel">현재 월배당</div>
+          <div class="cval" id="rm-cur-div">—</div>
+          <div class="csub" id="rm-target-div">목표 —</div>
+        </div>
+        <div class="card" style="margin-bottom:0">
+          <div class="clabel">필요 원금</div>
+          <div class="cval" id="rm-principal">—</div>
+        </div>
+        <div class="card" style="margin-bottom:0">
+          <div class="clabel">포트폴리오 배당률</div>
+          <div class="cval" id="rm-yield">—</div>
+        </div>
+      </div>
+      <!-- 성장 곡선 -->
+      <div class="card" style="margin-bottom:14px">
+        <div style="font-size:12px;font-weight:600;color:var(--t0);margin-bottom:10px">배당금 성장 곡선</div>
+        <canvas id="rm-chart" width="262" height="150" style="display:block"></canvas>
+        <div style="display:flex;gap:10px;margin-top:8px">
+          <div style="display:flex;align-items:center;gap:4px"><div style="width:12px;height:2px;background:var(--green);border-radius:1px"></div><span style="font-size:9px;color:var(--t2)">월 배당금</span></div>
+          <div style="display:flex;align-items:center;gap:4px"><div style="width:12px;height:0;border-top:1.5px dashed rgba(203,145,47,.6)"></div><span style="font-size:9px;color:var(--t2)">목표선</span></div>
+        </div>
+      </div>
+      <!-- 연도별 스냅샷 -->
+      <div id="rm-snapshots" style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px"></div>
+    </div>
+  </div>
+  <div id="setup-modal" style="display:none;position:absolute;inset:0;background:var(--bg0);z-index:40;flex-direction:column;overflow:hidden">
+    <!-- 상단 진행바 -->
+    <div style="padding:20px 20px 0;flex-shrink:0">
+      <div style="display:flex;gap:4px;margin-bottom:16px">
+        <div id="sp1" style="flex:1;height:3px;border-radius:2px;background:var(--green);transition:background .3s"></div>
+        <div id="sp2" style="flex:1;height:3px;border-radius:2px;background:var(--sf3);transition:background .3s"></div>
+        <div id="sp3" style="flex:1;height:3px;border-radius:2px;background:var(--sf3);transition:background .3s"></div>
+        <div id="sp4" style="flex:1;height:3px;border-radius:2px;background:var(--sf3);transition:background .3s"></div>
+      </div>
+      <div style="font-size:11px;color:var(--green);font-weight:600;margin-bottom:6px" id="setup-step-label">STEP 1 / 4</div>
+      <div style="font-size:22px;font-weight:700;color:var(--t0);line-height:1.3;margin-bottom:6px" id="setup-title">목표 월배당이<br>얼마인가요?</div>
+      <div style="font-size:13px;color:var(--t2);margin-bottom:20px" id="setup-desc">은퇴 후 매달 받고 싶은 배당금입니다.</div>
+    </div>
+
+    <!-- 스텝 콘텐츠 -->
+    <div style="flex:1;overflow-y:auto;padding:0 20px">
+
+      <!-- STEP 1: 목표 월배당 -->
+      <div id="setup-s1">
+        <div style="font-size:52px;font-weight:700;color:var(--green);line-height:1;margin-bottom:4px" id="s1-val">300</div>
+        <div style="font-size:14px;color:var(--t2);margin-bottom:20px">만원 / 월</div>
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--t3);margin-bottom:4px"><span>50만</span><span>1,000만</span></div>
+        <input type="range" id="s1-slider" min="50" max="1000" step="10" value="300"
+          style="width:100%;accent-color:var(--green);height:6px;margin-bottom:20px"
+          oninput="updateS1()">
+        <div class="card" id="s1-hint">
+          <div style="font-size:10px;color:var(--t2);margin-bottom:4px">이 배당이면</div>
+          <div style="font-size:15px;font-weight:600;color:var(--t0)" id="s1-hint-title">생활비 + 여가 커버</div>
+          <div style="font-size:12px;color:var(--t2);margin-top:3px" id="s1-hint-sub">필요 자산 약 6억원 예상</div>
+        </div>
+      </div>
+
+      <!-- STEP 2: 목표 은퇴 연도 -->
+      <div id="setup-s2" style="display:none">
+        <div style="font-size:52px;font-weight:700;color:var(--green);line-height:1;margin-bottom:4px" id="s2-val">2032</div>
+        <div style="font-size:14px;color:var(--t2);margin-bottom:20px">년까지 달성</div>
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--t3);margin-bottom:4px"><span id="s2-min-lbl">1년 후</span><span>30년 후</span></div>
+        <input type="range" id="s2-slider" min="1" max="30" step="1" value="6"
+          style="width:100%;accent-color:var(--green);height:6px;margin-bottom:20px"
+          oninput="updateS2()">
+        <div class="card">
+          <div style="font-size:10px;color:var(--t2);margin-bottom:4px">오늘부터</div>
+          <div style="font-size:15px;font-weight:600;color:var(--t0)" id="s2-hint-title">6년 남았습니다</div>
+          <div style="font-size:12px;color:var(--t2);margin-top:3px" id="s2-hint-sub">2,190일 · 남은 배당 수령 기회 72회</div>
+        </div>
+      </div>
+
+      <!-- STEP 3: 현재 월배당 -->
+      <div id="setup-s3" style="display:none">
+        <div style="font-size:52px;font-weight:700;color:var(--green);line-height:1;margin-bottom:4px" id="s3-val">24</div>
+        <div style="font-size:14px;color:var(--t2);margin-bottom:20px">만원 / 월 (현재)</div>
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--t3);margin-bottom:4px"><span>0만</span><span>500만</span></div>
+        <input type="range" id="s3-slider" min="0" max="500" step="5" value="24"
+          style="width:100%;accent-color:var(--green);height:6px;margin-bottom:20px"
+          oninput="updateS3()">
+        <div class="card">
+          <div style="font-size:10px;color:var(--t2);margin-bottom:4px">목표까지</div>
+          <div style="font-size:15px;font-weight:600;color:var(--t0)" id="s3-hint-title">276만원 더 필요</div>
+          <div style="font-size:12px;color:var(--t2);margin-top:3px" id="s3-hint-sub">달성률 8%</div>
+        </div>
+      </div>
+
+      <!-- STEP 4: 포트폴리오 배당률 -->
+      <div id="setup-s4" style="display:none">
+        <div style="font-size:52px;font-weight:700;color:var(--green);line-height:1;margin-bottom:4px" id="s4-val">8.0</div>
+        <div style="font-size:14px;color:var(--t2);margin-bottom:20px">% 배당률</div>
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--t3);margin-bottom:4px"><span>3%</span><span>20%</span></div>
+        <input type="range" id="s4-slider" min="30" max="200" step="5" value="80"
+          style="width:100%;accent-color:var(--green);height:6px;margin-bottom:20px"
+          oninput="updateS4()">
+        <div class="card">
+          <div style="font-size:10px;color:var(--t2);margin-bottom:4px">목표 달성에 필요한 원금</div>
+          <div style="font-size:15px;font-weight:600;color:var(--t0)" id="s4-hint-title">약 4.5억원</div>
+          <div style="font-size:12px;color:var(--t2);margin-top:3px" id="s4-hint-sub">목표 월배당 ÷ 배당률 × 12</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 하단 버튼 -->
+    <div style="padding:16px 20px 24px;flex-shrink:0">
+      <button id="setup-next-btn" onclick="setupNext()"
+        style="width:100%;height:52px;background:var(--t0);border:none;border-radius:13px;color:var(--bg0);font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;transition:opacity .15s">
+        다음 단계 →
+      </button>
+      <div style="text-align:center;margin-top:12px">
+        <span onclick="closeSetup()" style="font-size:12px;color:var(--t3);cursor:pointer">나중에 설정하기</span>
+      </div>
+    </div>
+  </div>
+  <div class="bnav" id="bnav"></div>
+
+</div>
+<div style="font-size:11px;color:#666;text-align:center">5탭 네비게이션 · 홈탭에서 은퇴 D-day + 월배당 확인</div>
+</div>
+
+<script>
+/* ─── 상태 ─── */
+var S={days:2657,div:24.3,target:300,prog:8,yield:8.0};
+var curScreen='home';
+var timerOn=false,timerSec=0,timerInt=null,jobIdx=0;
+var simTab=0;
+
+/* ─── 보유종목 렌더 ─── */
+function renderHoldings(){
+  var el=document.getElementById('holdings-list');
+  if(!el) return;
+  if(holdings.length===0){
+    el.innerHTML='<div style="padding:12px 0;text-align:center;font-size:12px;color:var(--t3)">📷 OCR 또는 + 추가로 종목을 입력하세요</div>';
+    return;
+  }
+  el.innerHTML=holdings.map(function(h,i){
+    var monthly=h.monthlyDiv||0;
+    var freq=h.freq||'월';
+    var sub=[];
+    if(h.qty) sub.push(h.qty+'주');
+    if(h.yieldPct) sub.push('배당률 '+h.yieldPct+'%');
+    if(!h.qty&&h.currentVal) sub.push('평가 '+(h.currentVal/10000).toFixed(0)+'만원');
+    if(h.effectiveTaxRate) sub.push('실효세율 '+h.effectiveTaxRate+'%');
+    if(!sub.length) sub.push('수량 미입력');
+    return '<div class="hi" style="'+(i===holdings.length-1?'border-bottom:none':'')+'">'
+      +'<div style="flex:1">'
+        +'<div style="font-size:12px;color:var(--t0);font-weight:500">'+h.name+'</div>'
+        +'<div style="font-size:10px;color:var(--t2)">'+sub.join(' · ')+'</div>'
+      +'</div>'
+      +'<div style="text-align:right;display:flex;align-items:center;gap:8px">'
+        +'<div style="font-size:12px;color:'+(monthly?'var(--green)':'var(--t3)')+'">'+
+          (monthly?'+'+monthly.toLocaleString()+'원/'+freq:'—')+'</div>'
+        +'<span onclick="removeHolding('+i+')" style="font-size:11px;color:var(--t3);cursor:pointer;padding:2px 5px;border-radius:3px;background:var(--sf2)">✕</span>'
+      +'</div>'
+    +'</div>';
+  }).join('');
+}
+
+function removeHolding(i){
+  holdings.splice(i,1);
+  refreshYield();
+  renderHoldings();
+}
+
+function addHoldingManual(){
+  var name=prompt('종목명 (예: SCHD)');
+  if(!name) return;
+  var qty=parseInt(prompt('수량 (주)','100'))||0;
+  var yp=parseFloat(prompt('배당률 (%)', '5.0'))||0;
+  var md=parseInt(prompt('월 배당금 (원)', '50000'))||0;
+  holdings.push({name:name.trim(),qty:qty,yieldPct:yp,monthlyDiv:md,freq:'월'});
+  refreshYield();
+  renderHoldings();
+  popNSimple('💰','종목 추가됨',name+' '+qty+'주 · 배당률 '+yp+'%','np-g');
+}
+
+/* ─── API 키 설정 ─── */
+var ANTHROPIC_KEY = localStorage.getItem('anthropic_api_key') || '';
+
+function openApiSettings(){
+  var modal = document.getElementById('api-modal');
+  modal.style.display = 'flex';
+  var inp = document.getElementById('api-key-input');
+  inp.value = ANTHROPIC_KEY ? '••••••••'+ANTHROPIC_KEY.slice(-6) : '';
+  updateKeyStatus();
+}
+function closeApiSettings(){
+  document.getElementById('api-modal').style.display = 'none';
+}
+function updateKeyStatus(){
+  var el = document.getElementById('api-key-status');
+  if(!el) return;
+  if(ANTHROPIC_KEY){
+    el.style.color = 'var(--green)';
+    el.textContent = '✓ API 키가 저장되어 있습니다 (' + ANTHROPIC_KEY.substring(0,10) + '...)';
+  } else {
+    el.style.color = 'var(--amber)';
+    el.textContent = '⚠ API 키가 없습니다. OCR 기능을 사용하려면 키를 입력하세요.';
+  }
+}
+function saveApiKey(){
+  var val = document.getElementById('api-key-input').value.trim();
+  if(val.startsWith('sk-ant-') || val.startsWith('sk-')){
+    ANTHROPIC_KEY = val;
+    localStorage.setItem('anthropic_api_key', val);
+    updateKeyStatus();
+    popNSimple('🔑','API 키 저장 완료','OCR 기능을 사용할 수 있습니다','np-g');
+    setTimeout(closeApiSettings, 1000);
+  } else if(val.includes('•')){
+    // 마스킹된 값 — 변경 없음
+    closeApiSettings();
+  } else {
+    alert('올바른 Anthropic API 키를 입력해주세요.\n(sk-ant- 또는 sk- 로 시작)');
+  }
+}
+function clearApiKey(){
+  if(confirm('API 키를 삭제하시겠습니까?')){
+    ANTHROPIC_KEY = '';
+    localStorage.removeItem('anthropic_api_key');
+    document.getElementById('api-key-input').value = '';
+    updateKeyStatus();
+  }
+}
+
+/* API 헤더 공통 */
+function getApiHeaders(){
+  return {
+    'Content-Type':'application/json',
+    'x-api-key': ANTHROPIC_KEY,
+    'anthropic-version':'2023-06-01',
+    'anthropic-dangerous-direct-browser-access':'true'
+  };
+}
+
+/* API 키 없을 때 안내 */
+function checkApiKey(){
+  /* 클라우드 로그인 상태면 서버 프록시(ocr-proxy)를 쓰므로 개인 키 불필요 */
+  if(typeof sb!=='undefined'&&sb&&sbUser) return true;
+  if(!ANTHROPIC_KEY){
+    openApiSettings();
+    return false;
+  }
+  return true;
+}
+function triggerDivOCR(){
+  if(!checkApiKey()) return;
+  document.getElementById('div-ocr-input').click();
+}
+function triggerHoldingOCR(){
+  if(!checkApiKey()) return;
+  document.getElementById('holding-ocr-input').click();
+}
+function triggerOCR(){ triggerHoldingOCR(); } // 하위 호환
+
+/* ─── 이미지 압축 (토큰 절약) ─── */
+function compressImage(file, maxPx, quality, callback){
+  var reader=new FileReader();
+  reader.onload=function(e){
+    var img=new Image();
+    img.onload=function(){
+      var w=img.width, h=img.height;
+      // 최대 크기 초과하면 리사이즈
+      if(w>maxPx||h>maxPx){
+        var ratio=Math.min(maxPx/w, maxPx/h);
+        w=Math.round(w*ratio); h=Math.round(h*ratio);
+      }
+      var canvas=document.createElement('canvas');
+      canvas.width=w; canvas.height=h;
+      canvas.getContext('2d').drawImage(img,0,0,w,h);
+      var compressed=canvas.toDataURL('image/jpeg',quality);
+      var b64=compressed.split(',')[1];
+      callback(b64,'image/jpeg');
+    };
+    img.src=e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function handleDivOCR(input){
+  var file=input.files[0]; if(!file) return;
+  compressImage(file, 1200, 0.75, function(b64, mime){
+    runDivOCR(b64, mime);
+  });
+  input.value='';
+}
+function handleHoldingOCR(input){
+  var file=input.files[0]; if(!file) return;
+  compressImage(file, 1200, 0.75, function(b64, mime){
+    runHoldingOCR(b64, mime);
+  });
+  input.value='';
+}
+function handleOCRFile(input){ handleHoldingOCR(input); } // 하위 호환
+
+/* ─── 배당내역 OCR ─── */
+async function runDivOCR(b64, mime){
+  var loadEl=document.getElementById('div-ocr-loading');
+  var resultEl=document.getElementById('div-ocr-result');
+  loadEl.style.display='block';
+  resultEl.style.display='none';
+
+  try{
+    var resp=await callClaude({
+        model:'claude-haiku-4-5-20251001',
+        max_tokens:1500,
+        system:'한국 증권사 배당내역 스크린샷 분석 전문가. 순수 JSON만 반환. 마크다운 코드블록 절대 사용 금지.',
+        messages:[{role:'user',content:[
+          {type:'image',source:{type:'base64',media_type:mime,data:b64}},
+          {type:'text',text:`이 증권사 배당내역 조회 화면에서 배당 수령 내역을 추출하세요.
+
+JSON 형식:
+{"dividends":[{"name":"종목명","amount":세후배당금원화정수,"date":"YYYY-MM-DD","type":"covered_call 또는 regular"}]}
+
+규칙:
+- 커버드콜/타겟위클리/위클리 포함된 종목명 → type: "covered_call"
+- 나머지 → type: "regular"
+- 날짜: 화면의 연도가 없으면 ${new Date().getFullYear()}년 기준
+- 세후 금액(배당금 항목)만 추출
+- JSON 외 절대 출력 금지`}
+        ]}]
+    });
+    var data=await resp.json();
+    if(data.error) throw new Error(data.error.message);
+    var text=data.content.filter(function(c){return c.type==='text';}).map(function(c){return c.text;}).join('');
+    var parsed=JSON.parse(text.replace(/```json|```/g,'').trim());
+
+    if(!parsed.dividends||parsed.dividends.length===0) throw new Error('배당 내역을 찾을 수 없습니다');
+
+    // DIV_RAW에 추가
+    var added=0;
+    parsed.dividends.forEach(function(d){
+      var dt=d.date?new Date(d.date):new Date();
+      var yr=dt.getFullYear(), mon=dt.getMonth()+1;
+      var dup=DIV_RAW.findIndex(function(r){
+        return r.yr===yr&&r.mon===mon&&r.owner==='남편'&&Math.abs((r.aftertax||0)-d.amount)<500;
+      });
+      if(dup<0){
+        DIV_RAW.push({yr:yr,mon:mon,day:dt.getDate(),owner:'남편',div_type:d.type||'regular',aftertax:d.amount,name:d.name});
+        added++;
+      }
+    });
+
+    // 결과 카드 표시
+    var total=parsed.dividends.reduce(function(s,d){return s+d.amount;},0);
+    resultEl.innerHTML=
+      '<div style="background:var(--tag-green-bg);border:.5px solid rgba(42,122,80,.2);border-radius:8px;padding:10px 12px;margin-top:4px">'
+      +'<div style="font-size:11px;font-weight:600;color:var(--green);margin-bottom:6px">✓ '+parsed.dividends.length+'건 인식 · 합계 '+total.toLocaleString()+'원 (신규 '+added+'건)</div>'
+      +parsed.dividends.map(function(d){
+        return '<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:.5px solid rgba(42,122,80,.15);font-size:11px">'
+          +'<span style="color:var(--t1)">'+d.name.substring(0,15)+(d.name.length>15?'…':'')+'</span>'
+          +'<span style="color:var(--green);font-weight:500">+'+d.amount.toLocaleString()+'원</span>'
+        +'</div>';
+      }).join('')
+      +'</div>';
+    resultEl.style.display='block';
+    renderAllDivData();
+    buildCal();
+    // 잔고에 등록된 종목이면 월배당 자동 연산
+    linkDivToHoldings();
+    popNSimple('📷','배당내역 OCR 완료',added+'건 추가 · 합계 '+total.toLocaleString()+'원','np-g');
+
+  } catch(err){
+    console.error('배당내역 OCR 오류:',err);
+    resultEl.innerHTML='<div style="background:var(--tag-red-bg);border:.5px solid rgba(192,57,43,.2);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--red)">인식 실패: '+err.message+'<br>증권사 배당내역 조회 화면 전체가 보이는 스크린샷을 올려주세요</div>';
+    resultEl.style.display='block';
+  } finally{
+    loadEl.style.display='none';
+  }
+}
+
+/* ─── 보유종목 OCR ─── */
+async function runHoldingOCR(b64, mime){
+  var loadEl=document.getElementById('ocr-loading');
+  loadEl.style.display='block';
+  loadEl.innerHTML='<div style="padding:12px 0;text-align:center"><div style="font-size:12px;color:var(--t2);margin-bottom:4px">📷 잔고 분석중...</div><div style="font-size:11px;color:var(--t3)">종목명·수량을 읽어옵니다</div></div>';
+
+  try{
+    var resp=await callClaude({
+        model:'claude-haiku-4-5-20251001', max_tokens:1000,
+        system:'한국 증권사 잔고 화면 분석 전문가. 순수 JSON만 반환. 마크다운 코드블록 절대 사용 금지.',
+        messages:[{role:'user',content:[
+          {type:'image',source:{type:'base64',media_type:mime,data:b64}},
+          {type:'text',text:`이 증권사 잔고/보유종목/주식자산 화면에서 종목 정보를 추출하세요.
+
+JSON 형식:
+{"holdings":[{"name":"종목명","qty":수량정수_없으면_0,"currentVal":평가금액정수_없으면_0,"investAmt":투자원금정수_없으면_0}]}
+
+규칙:
+- 종목명은 화면에 보이는 그대로 정확하게 (오타 없이)
+- 수량(주) 없으면 qty:0
+- 금액 없으면 0
+- JSON 외 절대 출력 금지`}
+        ]}]
+    });
+    var data=await resp.json();
+    if(data.error) throw new Error(data.error.message);
+    var text=data.content.filter(function(c){return c.type==='text';}).map(function(c){return c.text;}).join('');
+    var parsed=JSON.parse(text.replace(/```json|```/g,'').trim());
+    if(!parsed.holdings||parsed.holdings.length===0) throw new Error('종목을 찾을 수 없습니다');
+
+    // 수량+평가금액만 업데이트 — 배당금은 배당내역 OCR에서 연동
+    parsed.holdings.forEach(function(h){
+      var exists=holdings.findIndex(function(e){
+        return (e.name||'').replace(/\s/g,'')===(h.name||'').replace(/\s/g,'');
+      });
+      if(exists>=0){
+        if(h.qty>0) holdings[exists].qty=h.qty;
+        if(h.currentVal>0) holdings[exists].currentVal=h.currentVal;
+        if(h.investAmt>0) holdings[exists].investAmt=h.investAmt;
+      } else {
+        holdings.push({
+          name:h.name, qty:h.qty||0,
+          yieldPct:0, monthlyDiv:0, freq:'월',
+          currentVal:h.currentVal||0, investAmt:h.investAmt||0
+        });
+      }
+    });
+
+    refreshYield();
+    renderHoldings();
+    popNSimple('📷','잔고 OCR 완료',
+      parsed.holdings.length+'개 종목 등록 · 배당내역 OCR로 금액을 연동하세요','np-g');
+
+  } catch(err){
+    console.error('잔고 OCR 오류:',err);
+    alert('인식 실패: '+err.message+'\n잔고/보유종목이 보이는 화면을 캡처해주세요');
+  } finally{
+    loadEl.innerHTML='<div style="padding:12px 0;text-align:center"><div style="font-size:12px;color:var(--t2);margin-bottom:4px">잔고 화면 분석중...</div><div style="font-size:11px;color:var(--t3)">종목명 · 수량을 읽어옵니다</div></div>';
+    loadEl.style.display='none';
+  }
+}
+
+var holdings=[
+  {name:'JEPQ',qty:137,yieldPct:11.2,monthlyDiv:89200},
+  {name:'KODEX 200타겟위클리',qty:100,yieldPct:8.6,monthlyDiv:12480},
+  {name:'SCHD',qty:420,yieldPct:3.4,monthlyDiv:47100}
+];
+
+/* 포트폴리오 실질 배당률 가중평균 */
+function calcPortfolioYield(){
+  var totalAnnual=0,totalAsset=0;
+  holdings.forEach(function(h){
+    var annual=h.monthlyDiv*12;
+    var asset=annual/(h.yieldPct/100);
+    totalAnnual+=annual;totalAsset+=asset;
+  });
+  return totalAsset>0?parseFloat((totalAnnual/totalAsset*100).toFixed(2)):8.0;
+}
+
+/* 보유종목 변경시 S.yield 자동 갱신 */
+function refreshYield(){
+  S.yield=calcPortfolioYield();
+  var sl=document.getElementById('sim-yield');
+  if(sl){sl.value=Math.min(18,Math.max(3,S.yield));document.getElementById('sim-yield-v').textContent=S.yield.toFixed(1)+'%';}
+}
+
+/* ─── 네비 라벨 부스터로 변경 ─── */
+var NAVS=[
+  {id:'home', special:true},
+  {id:'record', lbl:'기록'},
+  {id:'timer', lbl:'부스터'},
+  {id:'sim',   lbl:'시뮬'},
+  {id:'my',    lbl:'MY'}
+];
+
+function buildNav(){
+  var el=document.getElementById('bnav');
+  if(!el) return;
+  var items=[
+    {id:'home',  ico:'⏱', lbl:'은퇴시계'},
+    {id:'record',ico:'📋', lbl:'기록'},
+    {id:'timer', ico:'🚀', lbl:'부스터'},
+    {id:'sim',   ico:'📊', lbl:'시뮬'},
+    {id:'my',    ico:'🥔', lbl:'MY'}
+  ];
+  el.innerHTML=items.map(function(n){
+    var on=n.id===curScreen;
+    return '<div onclick="showS(\''+n.id+'\')" style="'
+      +'flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;'
+      +'cursor:pointer;padding:5px 2px;gap:3px;border-radius:8px;'
+      +'background:'+(on?'rgba(42,122,80,.1)':'transparent')+';'
+      +'transition:background .15s;">'
+      +'<span style="font-size:18px;line-height:1;filter:'+(on?'none':'grayscale(1) opacity(.45)')+'">'+n.ico+'</span>'
+      +'<span style="font-size:9px;font-weight:'+(on?'600':'400')+';color:'+(on?'var(--green)':'var(--t3)')+';letter-spacing:0;white-space:nowrap">'+n.lbl+'</span>'
+    +'</div>';
+  }).join('');
+}
+
+function showS(name){
+  curScreen=name;
+  NAVS.forEach(function(n){
+    document.getElementById('sc-'+n.id).classList.toggle('on',n.id===name);
+  });
+  buildNav();
+  if(name==='sim') setTimeout(drawSimChart,50);
+  if(name==='my') setTimeout(drawMiniRM,50);
+  if(name==='timer') setTimeout(initReinvestSlider,50);
+  if(name==='record'){
+    if(recTab===0){buildCal();setTimeout(drawHeatmapStrip,50);}
+    else{setTimeout(function(){drawHistAnnual();drawHistMonth();renderDivRawList();},50);}
+  }
+}
+
+/* ─── 알림 카피 시스템 ─── */
+
+// 이벤트 타입별 카피 정의
+var ALERT_COPY={
+
+  // ── 긍정 이벤트 (은퇴 앞당김)
+  div_received:{
+    dot:'💰',dotBg:'#0d2b1f',dotColor:'#2ecc8a',
+    title:'배당이 들어왔습니다',
+    body:function(d){return d.name+' +'+d.amt.toLocaleString()+'원 수령 · 은퇴 -'+d.days+'일';}
+  },
+  booster_done:{
+    dot:'🚀',dotBg:'#1a0f00',dotColor:'#ef9f27',
+    title:'부스터 기록 완료',
+    body:function(d){return d.type+' '+d.amt.toLocaleString()+'원 → 은퇴가 '+d.days+'일 당겨졌습니다';}
+  },
+  streak:{
+    dot:'🔥',dotBg:'#1a0a00',dotColor:'#ef9f27',
+    title:function(d){return d.days+'일 연속 출석 중입니다'},
+    body:function(){return '오늘도 감자밭에 물을 주셨네요. 복리처럼 쌓입니다.'}
+  },
+
+  // ── 중립/질문 이벤트 (은퇴 연장 가능성)
+  sell:{
+    dot:'📉',dotBg:'#1a1200',dotColor:'#c8a870',
+    title:'배당주를 매도하셨나요?',
+    body:function(d){
+      return (d&&d.name?d.name+' ':'')+
+        '매도 수익을 재투자하실 계획인가요? '+
+        '재투자하면 은퇴시계가 유지됩니다 🥔';
+    }
+  },
+  yield_drop:{
+    dot:'📊',dotBg:'#1a1200',dotColor:'#c8a870',
+    title:function(d){return (d&&d.name?d.name+' ':'')+'배당률이 낮아졌습니다'},
+    body:function(d){
+      var pct=d&&d.from?'('+d.from+'% → '+d.to+'%)':'';
+      return '성장 중인 걸까요, 배당을 줄인 걸까요? '+pct+
+        ' 종목 현황을 확인해보세요.';
+    }
+  },
+  no_div:{
+    dot:'🌙',dotBg:'#0f0f0f',dotColor:'#5a7a68',
+    title:'조용한 한 달이었네요',
+    body:function(){return '배당 없는 달은 씨앗을 심는 달입니다. 다음 달엔 더 큽니다.'}
+  },
+  growth:{
+    dot:'🌱',dotBg:'#0a1a0a',dotColor:'#5a9a5a',
+    title:'성장주로 자가배당을 꾀하시나요?',
+    body:function(d){
+      return (d&&d.name?d.name+' ':'')+
+        '목표 매도 시점을 설정해두면 은퇴시계에 자동 반영해드릴게요.';
+    }
+  },
+  rebalance:{
+    dot:'⚖️',dotBg:'#0a0f1a',dotColor:'#4a7abf',
+    title:'포트폴리오를 리밸런싱 중이신가요?',
+    body:function(){return '배당 비중이 변했습니다. 새 배당률로 은퇴시계를 업데이트할까요?'}
+  },
+
+  // ── 경고 이벤트
+  div_cut:{
+    dot:'⚠️',dotBg:'#1a0a00',dotColor:'#ef9f27',
+    title:function(d){return (d&&d.name?d.name+' ':'')+' 배당 삭감 감지'},
+    body:function(d){
+      return '이달 배당이 예상보다 '+
+        (d&&d.diff?Math.abs(d.diff).toLocaleString()+'원':'N원')+
+        ' 적습니다. 일시적일 수 있습니다.';
+    }
+  },
+  goal_behind:{
+    dot:'🎯',dotBg:'#1a0800',dotColor:'#ef6f27',
+    title:'이달 목표 달성이 어려울 것 같습니다',
+    body:function(){return '남은 날 동안 부스터를 한 번만 더 켜면 따라잡을 수 있습니다.'}
+  },
+
+  // ── 기본 (행동 없는 날)
+  idle:{
+    dot:'!',dotBg:'#3a1a00',dotColor:'#ef9f27',
+    title:'오늘 배당 행동 0건',
+    body:function(){return '은퇴일이 그대로입니다. 배당을 기록하거나 부스터를 시작하면 날짜가 당겨집니다.'}
+  }
+};
+
+// 홈 알림 카드 업데이트
+function setHomeAlert(type,data){
+  var copy=ALERT_COPY[type]||ALERT_COPY.idle;
+  var dot=document.getElementById('home-alert-dot');
+  var title=document.getElementById('home-alert-title');
+  var body=document.getElementById('home-alert-body');
+  var card=document.getElementById('home-alert-card');
+  if(!dot||!title||!body) return;
+  dot.textContent=copy.dot;
+  dot.style.background=copy.dotBg;
+  dot.style.color=copy.dotColor;
+  title.textContent=typeof copy.title==='function'?copy.title(data):copy.title;
+  body.textContent=typeof copy.body==='function'?copy.body(data):copy.body;
+  // 카드 테두리 색상
+  var isWarn=['sell','yield_drop','div_cut','goal_behind'].indexOf(type)>=0;
+  var isGood=['div_received','booster_done','streak'].indexOf(type)>=0;
+  card.style.borderColor=isWarn?'#3a2a00':isGood?'#1a5c35':'#1a3a25';
+  card.style.background=isWarn?'#120d00':isGood?'#0d2b1f':'#0d1f15';
+  // 애니메이션
+  card.style.transform='scale(1.02)';
+  setTimeout(function(){card.style.transform='';},200);
+}
+
+// 데모용 이벤트 트리거
+function triggerEvent(type){
+  var demoData={
+    sell:{name:'JEPQ 100주',days:47},
+    yield_drop:{name:'KODEX 200타겟위클리',from:8.6,to:6.2},
+    no_div:{},
+    growth:{name:'QQQ 10주'},
+    reset:null
+  };
+  if(type==='reset'){setHomeAlert('idle');return;}
+  setHomeAlert(type,demoData[type]);
+  // 푸시 알림도 함께
+  var pushCopy={
+    sell:{ico:'📉',t:'JEPQ 매도 감지',b:'재투자하면 은퇴시계가 유지됩니다',cls:'np-a'},
+    yield_drop:{ico:'📊',t:'KODEX 배당률 하락 · 8.6% → 6.2%',b:'성장 중인 걸까요, 배당을 줄인 걸까요?',cls:'np-a'},
+    no_div:{ico:'🌙',t:'이달은 조용한 달이네요',b:'씨앗을 심는 달입니다. 다음 달엔 더 큽니다',cls:'np-g'},
+    growth:{ico:'🌱',t:'QQQ 매수 감지',b:'성장주로 자가배당을 꾀하시나요?',cls:'np-g'}
+  };
+  var p=pushCopy[type];
+  if(p){
+    document.getElementById('nIco').textContent=p.ico;
+    document.getElementById('nT').textContent=p.t;
+    document.getElementById('nB').textContent=p.b;
+    document.getElementById('nPill').className='np '+p.cls;
+    var ov=document.getElementById('nOv');
+    ov.classList.add('on');
+    setTimeout(function(){ov.classList.remove('on');},3800);
+  }
+}
+
+/* ─── 배당 내역 전체 렌더 (홈 + 이달 + 히스토리 동시 갱신) ─── */
+var divFilterYear=new Date().getFullYear();
+function renderAllDivData(){
+  var now=new Date();
+  var yr=now.getFullYear(), mon=now.getMonth()+1;
+  var thisMonth=DIV_RAW.filter(function(r){return r.yr===yr&&r.mon===mon;});
+  thisMonth.sort(function(a,b){return (a.day||0)-(b.day||0);});
+  var total=thisMonth.reduce(function(s,r){return s+(r.aftertax||0);},0);
+
+  function divRow(r, small){
+    var isCC=r.div_type==='covered_call';
+    var fs=small?'11px':'12px';
+    var nameStr=r.name||r.owner||'배당';
+    var dayStr=r.day?'('+r.day+'일) ':'';
+    return '<div style="display:flex;justify-content:space-between;align-items:center;padding:'+(small?'5px':'6px')+' 0;border-bottom:.5px solid var(--border)">'
+      +'<span style="font-size:'+fs+';color:var(--t1)">'+nameStr+' '+dayStr
+        +(isCC?'<span style="font-size:9px;padding:1px 4px;border-radius:2px;background:var(--tag-yellow-bg);color:var(--tag-yellow-fg);margin-left:3px">CC</span>':'')
+      +'</span>'
+      +'<span style="font-size:'+fs+';font-weight:500;color:var(--green);white-space:nowrap">+'+(r.aftertax||0).toLocaleString()+'원</span>'
+    +'</div>';
+  }
+
+  var emptyMsg='<div style="padding:10px 0;text-align:center;font-size:12px;color:var(--t3)">이달 배당 내역이 없습니다<br>MY → 배당내역 OCR로 추가하세요</div>';
+  var rows=thisMonth.length>0 ? thisMonth.map(function(r){return divRow(r,false);}).join('')+'<div style="height:1px"></div>' : emptyMsg;
+  var rowsSmall=thisMonth.length>0 ? thisMonth.map(function(r){return divRow(r,true);}).join('') : emptyMsg;
+  var totalStr=total>0?total.toLocaleString()+'원':'';
+
+  // 1. 홈 — 이번달 수령 현황
+  var homeList=document.getElementById('home-div-list');
+  var homeTot=document.getElementById('home-div-total');
+  if(homeList) homeList.innerHTML=rows;
+  if(homeTot) homeTot.textContent=totalStr;
+
+  // 2. 이달 탭 — 이달 배당 내역
+  renderMonthDivList(yr, mon);
+
+  // 3. 이달 수령 통계 카드 업데이트
+  var divStatEl=document.querySelector('#rec-panel-0 .div-stat-val');
+  if(divStatEl) divStatEl.textContent=total.toLocaleString()+'원';
+
+  // 4. 히스토리 탭 내역 리스트
+  renderDivRawList();
+
+  // 5. S.div 갱신
+  if(total>0) S.div=Math.round(total/10000*10)/10;
+}
+function filterDivYear(yr){
+  divFilterYear=yr==='all'?'all':parseInt(yr);
+  renderDivRawList();
+}
+function renderDivRawList(){
+  var el=document.getElementById('div-raw-list');
+  if(!el) return;
+  var list=divFilterYear==='all'
+    ?DIV_RAW.slice()
+    :DIV_RAW.filter(function(r){return r.yr===divFilterYear;});
+  // 날짜 최신순
+  list.sort(function(a,b){return (b.yr*100+b.mon)-(a.yr*100+a.mon);});
+  if(list.length===0){
+    el.innerHTML='<div style="padding:12px 0;text-align:center;font-size:12px;color:var(--t3)">배당 내역이 없습니다<br>배당내역 OCR로 추가해보세요</div>';
+    return;
+  }
+  var total=list.reduce(function(s,r){return s+(r.aftertax||0);},0);
+  el.innerHTML=
+    '<div style="display:flex;justify-content:space-between;padding:6px 0 10px;border-bottom:.5px solid var(--border);margin-bottom:6px">'
+    +'<span style="font-size:11px;color:var(--t2)">'+list.length+'건</span>'
+    +'<span style="font-size:12px;font-weight:600;color:var(--green)">합계 '+total.toLocaleString()+'원</span>'
+    +'</div>'
+    +list.map(function(r,i){
+      var isCC=r.div_type==='covered_call';
+      var name=r.name||r.owner||'배당';
+      var isLast=i===list.length-1;
+      return '<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;'+(isLast?'':'border-bottom:.5px solid var(--border)')+';">'
+        +'<div style="flex:1;min-width:0">'
+          +'<div style="font-size:11px;color:var(--t0);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+name+'</div>'
+          +'<div style="font-size:10px;color:var(--t2);margin-top:2px;display:flex;gap:5px;align-items:center">'
+            +r.yr+'년 '+r.mon+'월'
+            +(r.owner?'<span style="padding:1px 5px;border-radius:3px;background:var(--tag-gray-bg);font-size:9px">'+r.owner+'</span>':'')
+            +(isCC?'<span style="padding:1px 5px;border-radius:3px;background:var(--tag-yellow-bg);color:var(--tag-yellow-fg);font-size:9px">커버드콜</span>':'')
+          +'</div>'
+        +'</div>'
+        +'<span style="font-size:12px;font-weight:500;color:var(--green);margin-left:8px;white-space:nowrap">+'+((r.aftertax||0).toLocaleString())+'원</span>'
+      +'</div>';
+    }).join('');
+}
+var recTab=0, histYear=2026, histShowCC=true, histShowExp=true, histMode='owner';
+
+// 샘플 배당 데이터 (실제 앱에서는 보유종목에서 자동 계산)
+var DIV_RAW=[
+  // 2023
+  {yr:2023,mon:1,owner:'남편',div_type:'regular',aftertax:520000,name:'SCHD'},
+  {yr:2023,mon:2,owner:'남편',div_type:'regular',aftertax:580000,name:'SCHD'},
+  {yr:2023,mon:3,owner:'법인',div_type:'covered_call',aftertax:970000,name:'KODEX 200타겟위클리'},
+  {yr:2023,mon:4,owner:'남편',div_type:'regular',aftertax:620000,name:'SCHD'},
+  {yr:2023,mon:5,owner:'아내',div_type:'regular',aftertax:180000,name:'JEPQ'},
+  {yr:2023,mon:6,owner:'법인',div_type:'covered_call',aftertax:1050000,name:'KODEX 200타겟위클리'},
+  // 2024
+  {yr:2024,mon:1,owner:'남편',div_type:'regular',aftertax:890000,name:'SCHD'},
+  {yr:2024,mon:2,owner:'아내',div_type:'regular',aftertax:350000,name:'JEPQ'},
+  {yr:2024,mon:2,owner:'법인',div_type:'covered_call',aftertax:1200000,name:'KODEX 200타겟위클리'},
+  {yr:2024,mon:3,owner:'남편',div_type:'regular',aftertax:950000,name:'SCHD'},
+  {yr:2024,mon:3,owner:'법인',div_type:'covered_call',aftertax:1300000,name:'KODEX 200타겟위클리'},
+  {yr:2024,mon:4,owner:'아내',div_type:'regular',aftertax:420000,name:'JEPQ'},
+  {yr:2024,mon:5,owner:'남편',div_type:'regular',aftertax:1100000,name:'SCHD'},
+  {yr:2024,mon:6,owner:'법인',div_type:'covered_call',aftertax:1450000,name:'KODEX 200타겟위클리'},
+  // 2025
+  {yr:2025,mon:1,owner:'남편',div_type:'regular',aftertax:1200000,name:'SCHD'},
+  {yr:2025,mon:1,owner:'아내',div_type:'regular',aftertax:342444,name:'JEPQ'},
+  {yr:2025,mon:2,owner:'남편',div_type:'regular',aftertax:1100000,name:'SCHD'},
+  {yr:2025,mon:2,owner:'아내',div_type:'regular',aftertax:480000,name:'JEPQ'},
+  {yr:2025,mon:2,owner:'법인',div_type:'covered_call',aftertax:951828,name:'KODEX 200타겟위클리'},
+  {yr:2025,mon:3,owner:'남편',div_type:'regular',aftertax:1400000,name:'SCHD'},
+  {yr:2025,mon:3,owner:'아내',div_type:'regular',aftertax:650000,name:'JEPQ'},
+  {yr:2025,mon:3,owner:'법인',div_type:'covered_call',aftertax:5258865,name:'KODEX 200타겟위클리'},
+  {yr:2025,mon:4,owner:'남편',div_type:'regular',aftertax:520000,name:'SCHD'},
+  {yr:2025,mon:4,owner:'아내',div_type:'regular',aftertax:130671,name:'JEPQ'},
+  // 2026 — OCR로 직접 추가
+];
+
+var DIV_HISTORY=[
+  {yr:2019,expected:0,actual:220000},
+  {yr:2020,expected:0,actual:3170000},
+  {yr:2021,expected:0,actual:6110000},
+  {yr:2022,expected:0,actual:9700000},
+  {yr:2023,expected:25000000,actual:23060000},
+  {yr:2024,expected:40000000,actual:36100000},
+  {yr:2025,expected:50000000,actual:48860000},
+  {yr:2026,expected:60000000,actual:12030000}
+];
+
+var OC_DIV={'남편':'#4a9af0','아내':'#e05555','법인':'#8b6fe8'};
+var MONTHS=['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
+
+/* ─── 배당내역 ↔ 보유종목 연동 ─── */
+function linkDivToHoldings(){
+  holdings.forEach(function(h){
+    if(h.monthlyDiv>0) return;
+    var matched=DIV_RAW.filter(function(r){
+      return r.name&&(r.name||'').replace(/\s/g,'')===(h.name||'').replace(/\s/g,'');
+    });
+    if(matched.length===0) return;
+    var latest=matched[matched.length-1];
+    h.monthlyDiv=latest.aftertax||0;
+    h.freq='월';
+    if(h.currentVal>0&&h.monthlyDiv>0){
+      h.yieldPct=Math.round(h.monthlyDiv*12/h.currentVal*1000)/10;
+    }
+  });
+  refreshYield();
+  renderHoldings();
+}
+
+function setRecTab(n){
+  recTab=n;
+  [0,1].forEach(function(i){document.getElementById('rectab'+i).classList.toggle('on',i===n);});
+  document.getElementById('rec-panel-0').style.display=n===0?'block':'none';
+  document.getElementById('rec-panel-1').style.display=n===1?'block':'none';
+  if(n===0){buildCal();setTimeout(drawHeatmapStrip,50);}
+  if(n===1){setTimeout(function(){drawHistAnnual();drawHistMonth();renderDivRawList();},50);}
+}
+
+function setHistYear(yr){
+  histYear=parseInt(yr);
+  drawHistMonth();
+}
+
+function toggleHistCC(){
+  histShowCC=!histShowCC;
+  var btn=document.getElementById('hist-cc-btn');
+  btn.style.borderColor=histShowCC?'#5c4400':'#2a4a35';
+  btn.style.color=histShowCC?'#f0c040':'#4a7060';
+  drawHistAnnual();
+}
+
+function toggleHistExp(){
+  histShowExp=!histShowExp;
+  var btn=document.getElementById('hist-exp-btn');
+  btn.style.borderColor=histShowExp?'#2a4a35':'#2a4a35';
+  btn.style.color=histShowExp?'#2ecc8a':'#4a7060';
+  drawHistAnnual();
+}
+
+function toggleHistMode(){
+  var modes=['owner','type'];
+  var idx=modes.indexOf(histMode);
+  histMode=modes[(idx+1)%modes.length];
+  var btn=document.getElementById('hist-mode-btn');
+  var leg=document.getElementById('hist-month-legend');
+  if(histMode==='type'){
+    btn.textContent='명의별'; btn.style.color='#f0c040'; btn.style.borderColor='#5c4400';
+    leg.innerHTML='<div style="display:flex;align-items:center;gap:3px"><div style="width:9px;height:9px;border-radius:2px;background:#2ecc8a"></div><span style="font-size:9px;color:var(--t2)">일반배당</span></div>'+
+      '<div style="display:flex;align-items:center;gap:3px"><div style="width:9px;height:9px;border-radius:2px;background:#f0c040"></div><span style="font-size:9px;color:var(--t2)">커버드콜</span></div>';
+  } else {
+    btn.textContent='유형별'; btn.style.color='#4a7060'; btn.style.borderColor='#1a3a25';
+    leg.innerHTML='<div style="display:flex;align-items:center;gap:3px"><div style="width:9px;height:9px;border-radius:2px;background:#4a9af0"></div><span style="font-size:9px;color:var(--t2)">남편</span></div>'+
+      '<div style="display:flex;align-items:center;gap:3px"><div style="width:9px;height:9px;border-radius:2px;background:#e05555"></div><span style="font-size:9px;color:var(--t2)">아내</span></div>'+
+      '<div style="display:flex;align-items:center;gap:3px"><div style="width:9px;height:9px;border-radius:2px;background:#8b6fe8"></div><span style="font-size:9px;color:var(--t2)">법인</span></div>';
+  }
+  drawHistMonth();
+}
+
+function fWon(v){
+  if(v>=10000000) return Math.round(v/10000)+'만';
+  if(v>=10000) return Math.round(v/10000)+'만';
+  return v.toLocaleString();
+}
+
+function drawHistAnnual(){
+  var c=document.getElementById('hist-annual-chart');
+  if(!c) return;
+  var dpr=window.devicePixelRatio||1;
+  var cssW=c.offsetWidth||262, cssH=160;
+  c.width=cssW*dpr; c.height=cssH*dpr;
+  c.style.width=cssW+'px'; c.style.height=cssH+'px';
+  var ctx=c.getContext('2d');
+  ctx.scale(dpr,dpr);
+  var W=cssW, H=cssH;
+  ctx.clearRect(0,0,W,H);
+  var data=DIV_HISTORY;
+
+  // maxV 계산
+  var maxV=Math.max.apply(null,data.map(function(d){
+    var raw=DIV_RAW.filter(function(r){return r.yr===d.yr;});
+    var reg=raw.filter(function(r){return r.div_type!=='covered_call';}).reduce(function(s,r){return s+r.aftertax;},0);
+    var cc=raw.filter(function(r){return r.div_type==='covered_call';}).reduce(function(s,r){return s+r.aftertax;},0);
+    return Math.max(d.expected||0, reg+cc);
+  }))*1.3;
+  if(maxV===0) maxV=1;
+
+  var pL=32, pR=8, pT=12, pB=22;
+  var cW=W-pL-pR, cH=H-pT-pB;
+  var n=data.length;
+  // 균일한 막대 폭 — 슬롯의 60%
+  var slotW=cW/n;
+  var bW=Math.floor(slotW*0.6);
+  var gap=(slotW-bW)/2;
+
+  // Y축 격자
+  var steps=4;
+  for(var s=0;s<=steps;s++){
+    var gy=pT+cH*(1-s/steps);
+    ctx.strokeStyle='rgba(55,53,47,.06)'; ctx.lineWidth=.5;
+    ctx.beginPath(); ctx.moveTo(pL,gy); ctx.lineTo(W-pR,gy); ctx.stroke();
+    if(s>0){
+      ctx.fillStyle='rgba(55,53,47,.35)';
+      ctx.font='8px -apple-system,sans-serif';
+      ctx.textAlign='right';
+      ctx.fillText(fWon(maxV*s/steps), pL-3, gy+3);
+    }
+  }
+
+  data.forEach(function(d,i){
+    var cx=pL+slotW*i+slotW/2;
+    var x=cx-bW/2;
+    var raw=DIV_RAW.filter(function(r){return r.yr===d.yr;});
+    var reg=raw.filter(function(r){return r.div_type!=='covered_call';}).reduce(function(s,r){return s+r.aftertax;},0);
+    var cc=raw.filter(function(r){return r.div_type==='covered_call';}).reduce(function(s,r){return s+r.aftertax;},0);
+    var isCurYr=(d.yr===new Date().getFullYear());
+
+    // 예상 막대 — 예상과 실제 같은 폭
+    if(histShowExp&&d.expected>0){
+      var eh=Math.round((d.expected/maxV)*cH);
+      ctx.fillStyle=isCurYr?'rgba(55,53,47,.08)':'rgba(55,53,47,.06)';
+      ctx.fillRect(x, pT+cH-eh, bW, eh);
+      ctx.strokeStyle='rgba(55,53,47,.18)'; ctx.lineWidth=1;
+      ctx.strokeRect(x, pT+cH-eh, bW, eh);
+    }
+
+    // 실제 배당 스택
+    var cur=0;
+    var total=reg+(histShowCC?cc:cc);
+    if(reg>0){
+      var rh=Math.round((reg/maxV)*cH);
+      ctx.fillStyle=isCurYr?'rgba(42,122,80,.82)':'rgba(42,122,80,.55)';
+      ctx.fillRect(x, pT+cH-cur-rh, bW, rh);
+      cur+=rh;
+    }
+    if(histShowCC&&cc>0){
+      var ch=Math.round((cc/maxV)*cH);
+      ctx.fillStyle=isCurYr?'rgba(203,145,47,.85)':'rgba(203,145,47,.6)';
+      ctx.fillRect(x, pT+cH-cur-ch, bW, ch);
+      cur+=ch;
+    } else if(!histShowCC&&cc>0){
+      var ch2=Math.round((cc/maxV)*cH);
+      ctx.fillStyle=isCurYr?'rgba(42,122,80,.45)':'rgba(42,122,80,.3)';
+      ctx.fillRect(x, pT+cH-cur-ch2, bW, ch2);
+      cur+=ch2;
+    }
+
+    // 금액 레이블 — 막대 위
+    if(total>0&&cur>12){
+      ctx.fillStyle=isCurYr?'rgba(55,53,47,.85)':'rgba(55,53,47,.55)';
+      ctx.font=(isCurYr?'600 ':'')+' 8px -apple-system,sans-serif';
+      ctx.textAlign='center';
+      ctx.fillText(fWon(total), cx, pT+cH-cur-4);
+    }
+
+    // X축 연도 레이블
+    ctx.fillStyle=isCurYr?'rgba(55,53,47,.85)':'rgba(55,53,47,.4)';
+    ctx.font=(isCurYr?'600 ':'')+' 9px -apple-system,sans-serif';
+    ctx.textAlign='center';
+    ctx.fillText(String(d.yr), cx, H-5);
+  });
+}
+
+function drawHistMonth(){
+  var c=document.getElementById('hist-month-chart');
+  if(!c) return;
+  var ctx=c.getContext('2d'),W=c.width,H=c.height;
+  ctx.clearRect(0,0,W,H);
+  var raw=DIV_RAW.filter(function(r){return r.yr===histYear;});
+  var pL=6,pR=6,pT=12,pB=18,cW=W-pL-pR,cH=H-pT-pB;
+  var bW=Math.floor(cW/12*0.55);
+  var slotW=cW/12;
+  var data;
+  if(histMode==='type'){
+    data=[1,2,3,4,5,6,7,8,9,10,11,12].map(function(m){
+      var md=raw.filter(function(r){return r.mon===m;});
+      var reg=md.filter(function(r){return r.div_type!=='covered_call';}).reduce(function(s,r){return s+r.aftertax;},0);
+      var cc=md.filter(function(r){return r.div_type==='covered_call';}).reduce(function(s,r){return s+r.aftertax;},0);
+      return {m:m,layers:{regular:reg,covered_call:cc},tot:reg+cc,hasData:md.length>0};
+    });
+  } else {
+    data=[1,2,3,4,5,6,7,8,9,10,11,12].map(function(m){
+      var md=raw.filter(function(r){return r.mon===m;});
+      var layers={};
+      ['남편','아내','법인'].forEach(function(o){layers[o]=md.filter(function(r){return r.owner===o;}).reduce(function(s,r){return s+r.aftertax;},0);});
+      return {m:m,layers:layers,tot:layers['남편']+layers['아내']+layers['법인'],hasData:md.length>0};
+    });
+  }
+  var maxV=Math.max.apply(null,data.map(function(d){return d.tot;}))*1.2||1;
+  var colors=histMode==='type'?{regular:'rgba(42,122,80,.75)',covered_call:'rgba(203,145,47,.8)'}:{남편:'rgba(74,154,240,.8)',아내:'rgba(212,76,71,.75)',법인:'rgba(144,101,176,.75)'};
+  var layerKeys=histMode==='type'?['regular','covered_call']:['남편','아내','법인'];
+  [0,1,2,3].forEach(function(i){
+    var y=pT+cH*(1-i/3);
+    ctx.strokeStyle='rgba(55,53,47,.07)';ctx.lineWidth=.5;
+    ctx.beginPath();ctx.moveTo(pL,y);ctx.lineTo(W-pR,y);ctx.stroke();
+  });
+  data.forEach(function(d,i){
+    var cx=pL+slotW*(i+0.5),x=cx-bW/2;
+    if(!d.hasData){
+      ctx.fillStyle='rgba(55,53,47,.08)';ctx.fillRect(x,pT+cH-2,bW,2);
+      ctx.fillStyle='rgba(55,53,47,.35)';ctx.font='8px sans-serif';ctx.textAlign='center';
+      ctx.fillText(d.m+'월',cx,H-3);return;
+    }
+    var cur=0;
+    layerKeys.forEach(function(k){
+      var v=d.layers[k]||0;if(v<1)return;
+      var h=Math.round((v/maxV)*cH);
+      ctx.fillStyle=colors[k];ctx.globalAlpha=1;
+      ctx.fillRect(x,pT+cH-cur-h,bW,h); // 직각 막대
+      cur+=h;
+    });
+    ctx.globalAlpha=1;
+    if(d.tot>0){
+      ctx.fillStyle='rgba(55,53,47,.75)';ctx.font='8px sans-serif';ctx.textAlign='center';
+      ctx.fillText(fWon(d.tot),cx,pT+cH-(d.tot/maxV)*cH-3);
+    }
+    ctx.fillStyle='rgba(55,53,47,.4)';ctx.font='8px sans-serif';ctx.textAlign='center';
+    ctx.fillText(d.m+'월',cx,H-3);
+  });
+  // 연간 합계 카드
+  var totalEl=document.getElementById('hist-yr-total');
+  if(totalEl){
+    var yrRaw=DIV_RAW.filter(function(r){return r.yr===histYear;});
+    var byOwner={남편:0,아내:0,법인:0};
+    yrRaw.forEach(function(r){if(byOwner[r.owner]!==undefined)byOwner[r.owner]+=r.aftertax;});
+    var total=byOwner['남편']+byOwner['아내']+byOwner['법인'];
+    var cc=yrRaw.filter(function(r){return r.div_type==='covered_call';}).reduce(function(s,r){return s+r.aftertax;},0);
+    totalEl.innerHTML=
+      '<div style="flex:1;background:var(--sf2);border:.5px solid var(--border);border-radius:8px;padding:7px;text-align:center"><div style="font-size:9px;color:var(--t2);margin-bottom:2px">'+histYear+'년 합계</div><div style="font-size:13px;font-weight:500;color:var(--green)">'+fWon(total)+'원</div></div>'+
+      '<div style="flex:1;background:var(--sf2);border:.5px solid var(--border);border-radius:8px;padding:7px;text-align:center"><div style="font-size:9px;color:var(--t2);margin-bottom:2px">커버드콜</div><div style="font-size:12px;font-weight:500;color:#f0c040">'+fWon(cc)+'원</div></div>'+
+      '<div style="flex:1;background:var(--sf2);border:.5px solid var(--border);border-radius:8px;padding:7px;text-align:center"><div style="font-size:9px;color:var(--t2);margin-bottom:2px">법인</div><div style="font-size:12px;font-weight:500;color:var(--purp)">'+fWon(byOwner['법인'])+'원</div></div>';
+  }
+}
+function drawHeatmapStrip(){
+  var strip=document.getElementById('heatmap-strip');
+  if(!strip) return;
+  // 12개월 데이터 (배당 단축일, 부스터 단축일)
+  var MD=[
+    {d:0,b:0},{d:0,b:0},{d:8,b:4},{d:31,b:42}, // 1~4월
+    {d:0,b:0},{d:0,b:0},{d:0,b:0},{d:0,b:0},   // 5~8월
+    {d:0,b:0},{d:0,b:0},{d:0,b:0},{d:0,b:0}    // 9~12월
+  ];
+  var curMon=3; // 0-indexed
+  var maxV=Math.max.apply(null,MD.map(function(m){return m.d+m.b;}))||1;
+  strip.innerHTML='';
+  MD.forEach(function(m,i){
+    var tot=m.d+m.b;
+    var isCur=i===curMon;
+    var tile=document.createElement('div');
+    tile.style.cssText=[
+      'border-radius:5px',
+      'aspect-ratio:1/1.1',
+      'display:flex','flex-direction:column',
+      'align-items:center','justify-content:center',
+      'position:relative',
+      'transition:transform .15s',
+      isCur?'transform:scaleY(1.12);z-index:2':''
+    ].join(';');
+    if(tot===0){
+      tile.style.background='rgba(55,53,47,.07)';
+      tile.style.border=isCur?'.5px solid rgba(42,122,80,.4)':'.5px solid rgba(55,53,47,.12)';
+    } else {
+      var a=0.22+0.68*(tot/maxV);
+      var divR=m.d/(m.d+m.b);
+      if(m.d>0&&m.b>0){
+        var pct=Math.round(divR*100);
+        tile.style.background='linear-gradient(135deg,rgba(46,204,138,'+a+') '+pct+'%,rgba(239,159,39,'+a+') '+pct+'%)';
+      } else if(m.d>0){
+        tile.style.background='rgba(46,204,138,'+a+')';
+      } else {
+        tile.style.background='rgba(239,159,39,'+a+')';
+      }
+      tile.style.border=isCur?'1px solid rgba(46,204,138,.7)':'.5px solid rgba(255,255,255,.06)';
+    }
+    if(tot>0){
+      var lbl=document.createElement('div');
+      lbl.style.cssText='font-size:'+(isCur?'8':'7')+'px;font-weight:'+(isCur?'600':'400')+';color:rgba(255,255,255,'+(isCur?'.95':'.7')+');line-height:1.1;text-align:center';
+      lbl.textContent='-'+tot;
+      tile.appendChild(lbl);
+    }
+    if(isCur){
+      var dot=document.createElement('div');
+      dot.style.cssText='width:3px;height:3px;border-radius:50%;background:#2ecc8a;position:absolute;bottom:3px';
+      tile.appendChild(dot);
+    }
+    strip.appendChild(tile);
+  });
+}
+var calYr=new Date().getFullYear();
+var calMon=new Date().getMonth()+1;
+
+function moveCalMonth(dir){
+  calMon+=dir;
+  if(calMon>12){calMon=1;calYr++;}
+  if(calMon<1){calMon=12;calYr--;}
+  buildCal();
+  // 이달 배당 내역도 해당 월로 갱신
+  renderMonthDivList(calYr,calMon);
+}
+
+function buildCal(){
+  var g=document.getElementById('cal-grid');
+  if(!g) return;
+  var today=new Date();
+  var todayD=today.getDate();
+  var isThisMonth=(calYr===today.getFullYear()&&calMon===today.getMonth()+1);
+
+  // 월 타이틀 업데이트
+  var titleEl=document.getElementById('cal-month-title');
+  if(titleEl) titleEl.textContent=calYr+'년 '+calMon+'월';
+
+  // DIV_RAW에서 해당 월 배당 집계
+  var divMap={};
+  DIV_RAW.filter(function(r){return r.yr===calYr&&r.mon===calMon;}).forEach(function(r){
+    var day=r.day||null;
+    if(!day) return;
+    if(!divMap[day]) divMap[day]=0;
+    divMap[day]+=(r.aftertax||0);
+  });
+  if(isThisMonth&&Object.keys(divMap).length===0){
+    divMap={3:12480,8:89200,10:141300,15:50300,22:7500,25:34200};
+  }
+
+  // 부스터 데이터 (이달만 하드코딩)
+  var jD=isThisMonth?{5:45000,12:28000,19:81000,26:30000}:{};
+
+  var firstDay=new Date(calYr,calMon-1,1).getDay();
+  var lastDate=new Date(calYr,calMon,0).getDate();
+
+  var days=['일','월','화','수','목','금','토'];
+  var html='';
+  days.forEach(function(d){html+='<div class="chd">'+d+'</div>';});
+  for(var i=0;i<firstDay;i++) html+='<div></div>';
+
+  for(var d=1;d<=lastDate;d++){
+    var divAmt=divMap[d], jobAmt=jD[d];
+    var isToday=(isThisMonth&&d===todayD);
+    var isFuture=(calYr>today.getFullYear()||(calYr===today.getFullYear()&&calMon===today.getMonth()+1&&d>todayD));
+    var cls='cd '+(divAmt?'cd-d ':jobAmt?'cd-j ':'');
+    var todayStyle=isToday?'outline:2px solid rgba(42,122,80,.5);outline-offset:-2px;':'';
+    html+='<div class="'+cls+'" style="'+todayStyle+(isFuture&&!divAmt&&!jobAmt?'opacity:.4':'')+';">';
+    html+='<div class="cdn" style="'+(isToday?'font-weight:700;color:var(--green)':'')+'">'+d+'</div>';
+    if(divAmt){
+      html+='<div class="cda">'+(divAmt>=10000?(Math.floor(divAmt/10000)+'만'):(divAmt.toLocaleString()))+'</div>';
+      html+='<div class="cdr">-'+Math.max(1,Math.round(divAmt/amtShorten_per_won()))+'일</div>';
+    }
+    if(jobAmt){
+      html+='<div class="cda" style="color:var(--amber)">+'+
+        (jobAmt>=10000?Math.floor(jobAmt/10000)+'만':jobAmt.toLocaleString())+'</div>';
+      html+='<div class="cdr" style="color:rgba(173,126,24,.7)">-'+Math.max(1,Math.round(jobAmt/amtShorten_per_won()))+'일</div>';
+    }
+    html+='</div>';
+  }
+  g.innerHTML=html;
+
+  // 캘린더 요약 업데이트
+  var totalDiv=Object.values(divMap).reduce(function(s,v){return s+v;},0);
+  var totalJob=Object.values(jD).reduce(function(s,v){return s+v;},0);
+  var calSumDiv=document.querySelector('.cal-div-total');
+  var calSumJob=document.querySelector('.cal-job-total');
+  if(calSumDiv) calSumDiv.textContent=totalDiv>0?'배당 '+totalDiv.toLocaleString()+'원':'';
+  if(calSumJob) calSumJob.textContent=totalJob>0?'부업 '+totalJob.toLocaleString()+'원':'';
+}
+
+
+function renderMonthDivList(yr, mon){
+  var list=DIV_RAW.filter(function(r){return r.yr===yr&&r.mon===mon;});
+  list.sort(function(a,b){return (a.day||0)-(b.day||0);});
+  var total=list.reduce(function(s,r){return s+(r.aftertax||0);},0);
+  var el=document.getElementById('thismonth-div-list');
+  var tot=document.getElementById('thismonth-div-total');
+  if(!el) return;
+  if(tot) tot.textContent=total>0?total.toLocaleString()+'원':'';
+  if(list.length===0){
+    el.innerHTML='<div style="padding:10px 0;text-align:center;font-size:12px;color:var(--t3)">이 달의 배당 내역이 없습니다</div>';
+    return;
+  }
+  el.innerHTML=list.map(function(r,i){
+    var isCC=r.div_type==='covered_call';
+    var isLast=i===list.length-1;
+    return '<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;'+(isLast?'':'border-bottom:.5px solid var(--border)')+';">'
+      +'<div style="flex:1;min-width:0">'
+        +'<div style="font-size:11px;color:var(--t0);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+(r.name||r.owner||'배당')+(r.day?' ('+r.day+'일)':'')+'</div>'
+        +'<div style="font-size:10px;color:var(--t2);margin-top:2px;display:flex;gap:5px;align-items:center">'
+          +(r.owner?'<span style="padding:1px 5px;border-radius:3px;background:var(--tag-gray-bg);font-size:9px">'+r.owner+'</span>':'')
+          +(isCC?'<span style="padding:1px 5px;border-radius:3px;background:var(--tag-yellow-bg);color:var(--tag-yellow-fg);font-size:9px">CC</span>':'')
+        +'</div>'
+      +'</div>'
+      +'<span style="font-size:12px;font-weight:500;color:var(--green);margin-left:8px;white-space:nowrap">+'+(r.aftertax||0).toLocaleString()+'원</span>'
+    +'</div>';
+  }).join('');
+}
+
+/* ─── 은퇴 로드맵 결과 ─── */
+function openRoadmapResult(){
+  document.getElementById('roadmap-modal').style.display='flex';
+  setTimeout(drawRoadmapResult, 80);
+}
+function closeRoadmapResult(){
+  document.getElementById('roadmap-modal').style.display='none';
+}
+
+function drawRoadmapResult(){
+  /* ── 파라미터 ── */
+  var yieldRate = S.yield / 100;          // 연 배당률 (소수)
+  var targetMon = S.target;               // 목표 월배당 (만원)
+  var curMon    = S.div;                  // 현재 월배당 (만원)
+  var curAsset  = curMon > 0 ? (curMon * 12 / (S.yield)) : 0; // 현재 추정 자산 (만원)
+
+  // 월 신규 투자금: 현재 월배당을 재투자 (최소 10만)
+  var monthlyAdd = Math.max(10, Math.round(curMon));  // 만원
+
+  /* ── 월별 시뮬 (최대 30년) ── */
+  var data = [];        // [{y(년), div(만원/월)}]
+  var asset = curAsset; // 만원
+  var hitYear = null;
+
+  for (var m = 0; m <= 360; m++) {
+    asset += monthlyAdd + (asset * yieldRate / 12); // 복리 + 신규 투자
+    var divMon = asset * yieldRate / 12;             // 이달 배당 (만원)
+    if (m % 6 === 0) {
+      data.push({ y: Math.round(m / 12 * 10) / 10, div: Math.round(divMon * 10) / 10 });
+    }
+    if (!hitYear && divMon >= targetMon) {
+      hitYear = Math.round(m / 12 * 10) / 10;
+    }
+  }
+
+  /* ── 헤더 ── */
+  var today = new Date();
+  if (hitYear !== null) {
+    var hitMonths = Math.round(hitYear * 12);
+    var hitDate   = new Date(today.getFullYear(), today.getMonth() + hitMonths, 1);
+    var yrs  = Math.floor(hitYear);
+    var mons = Math.round((hitYear - yrs) * 12);
+
+    document.getElementById('rm-years').textContent = yrs + '년';
+    document.getElementById('rm-date').textContent  =
+      hitDate.getFullYear() + '년 ' + (hitDate.getMonth()+1) + '월 달성';
+    document.getElementById('rm-achieve').textContent =
+      yrs + '년 ' + (mons ? mons + '개월 ' : '') + '후';
+  } else {
+    document.getElementById('rm-years').textContent = '30년+';
+    document.getElementById('rm-date').textContent  = '월 투자금을 늘려보세요';
+    document.getElementById('rm-achieve').textContent = '목표 재검토 필요';
+  }
+
+  var neededAsset = targetMon * 12 / S.yield;  // 만원
+  var neededStr = neededAsset >= 10000
+    ? (Math.round(neededAsset / 1000) / 10) + '억원'
+    : Math.round(neededAsset).toLocaleString() + '만원';
+
+  document.getElementById('rm-cur-div').textContent  = curMon.toFixed(1) + '만원';
+  document.getElementById('rm-target-div').textContent = '목표 ' + targetMon + '만원';
+  document.getElementById('rm-principal').textContent  = neededStr;
+  document.getElementById('rm-yield').textContent      = S.yield.toFixed(1) + '%';
+
+  /* ── 차트 ── */
+  var c = document.getElementById('rm-chart');
+  if (!c) return;
+  var dpr = window.devicePixelRatio || 1;
+  var cssW = c.offsetWidth || 262, cssH = 150;
+  c.width = cssW * dpr; c.height = cssH * dpr;
+  c.style.width = cssW + 'px'; c.style.height = cssH + 'px';
+  var ctx = c.getContext('2d');
+  ctx.scale(dpr, dpr);
+  var W = cssW, H = cssH;
+  ctx.clearRect(0, 0, W, H);
+
+  var maxDiv = Math.max(targetMon * 1.4, (data[data.length-1] || {div:1}).div);
+  var maxY   = Math.min(30, hitYear ? hitYear * 1.3 : 10);
+  var pL = 38, pR = 8, pT = 12, pB = 22;
+  var cW = W - pL - pR, cH = H - pT - pB;
+
+  var xS = function(y){ return pL + (y / maxY) * cW; };
+  var yS = function(d){ return pT + cH * (1 - Math.min(d, maxDiv) / maxDiv); };
+
+  // 격자
+  [0, 0.25, 0.5, 0.75, 1].forEach(function(r){
+    var gy = pT + cH * (1 - r);
+    ctx.strokeStyle = 'rgba(55,53,47,.07)'; ctx.lineWidth = .5;
+    ctx.beginPath(); ctx.moveTo(pL, gy); ctx.lineTo(W - pR, gy); ctx.stroke();
+    if (r > 0) {
+      ctx.fillStyle = 'rgba(55,53,47,.35)';
+      ctx.font = '8px -apple-system,sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(Math.round(maxDiv * r) + '만', pL - 3, gy + 3);
+    }
+  });
+
+  // 목표선
+  var tgy = yS(targetMon);
+  ctx.strokeStyle = 'rgba(203,145,47,.55)'; ctx.lineWidth = 1;
+  ctx.setLineDash([4, 3]);
+  ctx.beginPath(); ctx.moveTo(pL, tgy); ctx.lineTo(W - pR, tgy); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(203,145,47,.7)';
+  ctx.font = '8px -apple-system,sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText('목표 ' + targetMon + '만', pL + 4, tgy - 3);
+
+  // 면적 + 선
+  if (data.length > 1) {
+    var visData = data.filter(function(d){ return d.y <= maxY; });
+    // 그라데이션 면적
+    var grad = ctx.createLinearGradient(0, pT, 0, pT + cH);
+    grad.addColorStop(0, 'rgba(42,122,80,.22)');
+    grad.addColorStop(1, 'rgba(42,122,80,.02)');
+    ctx.beginPath();
+    ctx.moveTo(xS(visData[0].y), yS(visData[0].div));
+    visData.forEach(function(d){ ctx.lineTo(xS(d.y), yS(d.div)); });
+    ctx.lineTo(xS(visData[visData.length-1].y), pT + cH);
+    ctx.lineTo(xS(visData[0].y), pT + cH);
+    ctx.closePath(); ctx.fillStyle = grad; ctx.fill();
+    // 선
+    ctx.beginPath();
+    ctx.moveTo(xS(visData[0].y), yS(visData[0].div));
+    visData.forEach(function(d){ ctx.lineTo(xS(d.y), yS(d.div)); });
+    ctx.strokeStyle = 'rgba(42,122,80,.85)'; ctx.lineWidth = 2; ctx.stroke();
+  }
+
+  // 달성 지점 마커
+  if (hitYear && hitYear <= maxY) {
+    var hx = xS(hitYear), hy = yS(targetMon);
+    ctx.beginPath(); ctx.arc(hx, hy, 5, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(203,145,47,.9)'; ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+
+  // X축 레이블
+  var xStep = maxY <= 5 ? 1 : maxY <= 10 ? 2 : 5;
+  for (var y = 0; y <= maxY; y += xStep) {
+    ctx.fillStyle = 'rgba(55,53,47,.4)';
+    ctx.font = '8px -apple-system,sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(y + '년', xS(y), H - 5);
+  }
+
+  /* ── 연도별 스냅샷 ── */
+  var snapYears = [1, 2, 3, 5, 10].filter(function(y){ return y <= Math.ceil(maxY); });
+  document.getElementById('rm-snapshots').innerHTML = snapYears.map(function(y){
+    var pt = data.find(function(d){ return Math.abs(d.y - y) < 0.4; }) || { div: 0 };
+    var isHit = hitYear && Math.abs(hitYear - y) < 0.6;
+    return '<div style="flex:0 0 72px;background:var(--sf1);border:.5px solid '
+      + (isHit ? 'rgba(42,122,80,.4)' : 'var(--border)')
+      + ';border-radius:8px;padding:10px 8px;text-align:center">'
+      + '<div style="font-size:10px;color:var(--t2);margin-bottom:4px">' + y + '년차' + (isHit ? ' 🎯' : '') + '</div>'
+      + '<div style="font-size:13px;font-weight:600;color:' + (isHit ? 'var(--green)' : 'var(--t0)') + '">'
+      + pt.div.toFixed(1) + '만</div>'
+      + '<div style="font-size:9px;color:var(--t3);margin-top:2px">/월</div>'
+      + '</div>';
+  }).join('');
+}
+
+
+function amtShorten_per_won(){
+  // 1원당 은퇴 단축일 역산 (캘린더 -N일 표시용)
+  var gap=Math.max(0.1,(S.target-S.div))*10000;
+  var daysLeft=S.days;
+  return gap*12/((S.yield/100)*Math.max(1,daysLeft))||50000;
+}
+
+/* ─── 슬라이더 이벤트 + 초기화 ─── */
+document.addEventListener('DOMContentLoaded', function(){
+  var simInv = document.getElementById('sim-inv');
+  var simExtra = document.getElementById('sim-extra');
+  var simYield = document.getElementById('sim-yield');
+  if(simInv) simInv.addEventListener('input',function(){document.getElementById('sim-inv-v').textContent=this.value+'만';drawSimChart();});
+  if(simExtra) simExtra.addEventListener('input',function(){document.getElementById('sim-extra-v').textContent=this.value+'만';drawSimChart();});
+  if(simYield) simYield.addEventListener('input',function(){var v=parseFloat(this.value);document.getElementById('sim-yield-v').textContent=v.toFixed(1)+'%';drawSimChart();});
+
+  refreshYield();
+  buildNav();
+  buildCal();
+  renderHoldings();
+  renderAllDivData();
+  setTimeout(function(){popNSimple("🥔","달위니님이 SCHD 10주 매수","은퇴 -12일 · 월배당 +3,200원","np-g");},1800);
+});
+</script>
+
+<script>
+/* ═══════════ v11 코어: 프로토타입에서 빠져 있던 기능 구현 ═══════════ */
+
+var BOOSTS=[];      /* {yr,mon,day,cat,type,amt,days} */
+var SAVED_SIMS=[];  /* {name,inv,extra,yield,at} */
+if(S.shortened===undefined) S.shortened=0;
+
+/* ── 알림 pill ── */
+var _nTimer=null;
+function popNSimple(ico,t,b,cls){
+  var ov=document.getElementById('nOv');
+  if(!ov) return;
+  document.getElementById('nIco').textContent=ico;
+  document.getElementById('nT').textContent=t;
+  document.getElementById('nB').textContent=b;
+  document.getElementById('nPill').className='np '+(cls||'np-g');
+  ov.classList.add('on');
+  clearTimeout(_nTimer);
+  _nTimer=setTimeout(function(){ov.classList.remove('on');},3800);
+}
+function closeN(){
+  var ov=document.getElementById('nOv');
+  if(ov) ov.classList.remove('on');
+}
+
+/* ── 홈 숫자 갱신 ── */
+function updateHomeStats(){
+  var now=new Date();
+  var el=document.getElementById('today-date');
+  if(el) el.textContent=now.getFullYear()+'.'+String(now.getMonth()+1).padStart(2,'0')+'.'+String(now.getDate()).padStart(2,'0');
+  var targetDate=new Date(now.getTime()+S.days*86400000);
+  if(el=document.getElementById('home-target-lbl')) el.textContent='월급독립일 · '+targetDate.getFullYear()+'년 '+(targetDate.getMonth()+1)+'월까지';
+  if(el=document.getElementById('home-days-sub')) el.textContent='일 ('+targetDate.getFullYear()+'년 '+(targetDate.getMonth()+1)+'월)';
+  var prog=S.target>0?Math.min(100,S.div/S.target*100):0;
+  if(el=document.getElementById('home-progfill')) el.style.width=Math.max(1,prog)+'%';
+  if(el=document.getElementById('home-prog-lbl')) el.textContent=prog.toFixed(0)+'% 달성';
+  var d=document.getElementById('home-days');
+  if(d) d.textContent=Math.max(0,Math.round(S.days)).toLocaleString();
+  var sh=document.getElementById('total-shorten');
+  if(sh) sh.textContent='은퇴를 '+fmtDur(S.shortened)+' 앞당겼습니다';
+  var md=document.getElementById('home-mdiv');
+  if(md) md.textContent=S.div.toFixed(1)+'만원';
+  var ms=document.getElementById('home-mdiv-sub');
+  if(ms) ms.textContent='목표의 '+(S.target>0?(S.div/S.target*100).toFixed(1):0)+'%';
+  var yd=document.getElementById('home-ydiv');
+  if(yd) yd.textContent=Math.round(S.div*12)+'만원';
+}
+
+/* ── 탭 전환 ── */
+function _tabs(prefix,panelPrefix,count,n,onShow){
+  for(var i=0;i<count;i++){
+    var t=document.getElementById(prefix+i);
+    if(t) t.classList.toggle('on',i===n);
+    var p=document.getElementById(panelPrefix+i);
+    if(p) p.style.display=i===n?'block':'none';
+  }
+  if(onShow) onShow(n);
+}
+function setBCat(n){ _tabs('bcat','bcat-panel-',3,n,function(i){ if(i===1) initReinvestSlider(); }); }
+function setBT(n){ _tabs('bt','bp-',3,n); }
+function setBRoll(n){ _tabs('broll','brollp-',4,n,function(i){ if(i===0) initReinvestSlider(); }); }
+function setBSave(n){ _tabs('bsave','bsavep-',4,n); }
+function setST(n){
+  simTab=n;
+  for(var i=0;i<3;i++){ var t=document.getElementById('st'+i); if(t) t.classList.toggle('on',i===n); }
+  var showExtra=n===1;
+  document.getElementById('extra-row').style.display=showExtra?'flex':'none';
+  document.getElementById('legend-extra').style.display=showExtra?'flex':'none';
+  document.getElementById('extra-result').style.display=showExtra?'flex':'none';
+  document.getElementById('shortcut-row').style.display=showExtra?'flex':'none';
+  if(n===2){ var y=document.getElementById('sim-yield'); if(y) y.focus(); }
+  drawSimChart();
+}
+
+/* ── 부업 타이머 ── */
+var JOB_RATES=[15000,9000,12000]; /* 시급: 배달알바/도보배달/기타부업 */
+var JOB_NAMES=['배달알바','도보배달','기타부업'];
+function setJob(i){
+  jobIdx=i;
+  for(var k=0;k<3;k++){
+    var jb=document.getElementById('jb'+k), jl=document.getElementById('jl'+k);
+    if(jb) jb.classList.toggle('on',k===i);
+    if(jl) jl.classList.toggle('on',k===i);
+  }
+  updateTimerUI();
+}
+function fmtHMS(sec){
+  function p(n){return (n<10?'0':'')+n;}
+  return p(Math.floor(sec/3600))+':'+p(Math.floor(sec%3600/60))+':'+p(sec%60);
+}
+function timerEarned(){ return Math.round(timerSec/3600*JOB_RATES[jobIdx]); }
+function updateTimerUI(){
+  var earned=timerEarned();
+  var days=earned/amtShorten_per_won();
+  document.getElementById('tnum').textContent=fmtHMS(timerSec);
+  document.getElementById('tsub').textContent='오늘 수입 예상: '+earned.toLocaleString()+'원';
+  document.getElementById('tlbl').textContent=timerOn?JOB_NAMES[jobIdx]+' 부스터 가동 중...':'부업을 시작하면 은퇴가 당겨집니다';
+  document.getElementById('ts1').textContent='-'+fmtDur(days);
+  document.getElementById('ts2').textContent='+'+earned.toLocaleString()+'원';
+  var monEarn=BOOSTS.filter(function(b){var now=new Date();return b.yr===now.getFullYear()&&b.mon===now.getMonth()+1&&b.cat==='earn';}).reduce(function(s,b){return s+b.amt;},0);
+  document.getElementById('ts3').textContent=Math.round((monEarn+earned)/10000)+'만원';
+  document.getElementById('tbtn').textContent=timerOn?'부스터 종료 & 기록하기':'부스터 시작하기';
+}
+function toggleTimer(){
+  if(!timerOn){
+    timerOn=true; timerSec=0;
+    timerInt=setInterval(function(){ timerSec++; updateTimerUI(); },1000);
+    popNSimple('🚀','부스터 시작!',JOB_NAMES[jobIdx]+' 진행 중 · 종료하면 기록됩니다','np-a');
+  } else {
+    timerOn=false; clearInterval(timerInt);
+    var earned=timerEarned();
+    if(earned>0) recordBooster('earn',JOB_NAMES[jobIdx],earned);
+    else popNSimple('🥔','부스터 종료','수입이 없어 기록을 건너뜁니다','np-g');
+    timerSec=0;
+  }
+  updateTimerUI();
+}
+
+/* ── 부스터 기록 공통 ── */
+var BOOST_META={
+  overtime:{cat:'earn',label:'야근',input:'overtime-amt'},
+  carrot:{cat:'earn',label:'당근판매',input:'carrot-amt'},
+  reinvest:{cat:'roll',label:'배당재투자',input:'reinvest-amt'},
+  principal:{cat:'roll',label:'원금납입',input:'principal-amt'},
+  lumpsum:{cat:'roll',label:'거치금',input:'lumpsum-amt'},
+  taxacct:{cat:'roll',label:'절세계좌',input:'taxacct-amt'},
+  saving:{cat:'cut',label:'절약',input:'saving-amt'},
+  insurance:{cat:'cut',label:'보험정리',input:'insurance-amt',monthly:true},
+  subscription:{cat:'cut',label:'구독해지',input:'subscription-amt',monthly:true},
+  fixed:{cat:'cut',label:'고정비절감',input:'fixed-amt',monthly:true}
+};
+/* 월 반복 절감액 → 자산 등가액 (월절감×12÷배당률) */
+function boostEquiv(kind,amt){
+  var meta=BOOST_META[kind];
+  if(meta&&meta.monthly) return amt*12/(S.yield/100||0.08);
+  if(kind==='taxacct') return amt*1.15; /* 절세 효과 가산 */
+  return amt;
+}
+function boostDays(kind,amt){
+  return boostEquiv(kind,amt)/amtShorten_per_won();
+}
+function fmtDays(d){ return d<1?d.toFixed(1):String(Math.round(d)); }
+/* 단축량을 체감되는 단위로: 분 → 시간 → 일 */
+function fmtDur(d){
+  if(d<=0) return '0일';
+  var hours=d*24;
+  if(hours<1) return Math.max(1,Math.round(hours*60))+'분';
+  if(d<1) return (Math.round(hours*10)/10)+'시간';
+  if(d<10) return d.toFixed(1)+'일';
+  return Math.round(d)+'일';
+}
+function setPreset(kind,v){
+  var meta=BOOST_META[kind]; if(!meta) return;
+  var inp=document.getElementById(meta.input);
+  if(inp){ inp.value=v*1000; updatePreview(kind); }
+}
+function setTaxAcct(name){
+  var el=document.getElementById('tax-acct-sel');
+  if(el) el.textContent=name;
+}
+function updatePreview(kind){
+  var ids={overtime:'overtime',carrot:'carrot'};
+  var inputId=(BOOST_META[kind]?BOOST_META[kind].input:kind+'-amt');
+  var amt=parseInt((document.getElementById(inputId)||{}).value)||0;
+  var prev=document.getElementById(kind+'-preview');
+  if(prev) prev.textContent='-'+fmtDur(boostDays(kind,amt));
+}
+function addBooster(kind){
+  var meta=BOOST_META[kind]; if(!meta) return;
+  var inp=document.getElementById(meta.input);
+  var amt=parseInt(inp&&inp.value)||0;
+  if(amt<=0){ alert('금액을 입력해주세요'); return; }
+  recordBooster(meta.cat,meta.label,amt,kind);
+  if(inp&&inp.type!=='hidden') inp.value='';
+  updatePreview(kind);
+}
+function recordBooster(cat,label,amt,kind){
+  var now=new Date();
+  var days=boostDays(kind||'direct',amt);
+  BOOSTS.push({yr:now.getFullYear(),mon:now.getMonth()+1,day:now.getDate(),cat:cat,type:label,amt:amt,days:days});
+  S.days=Math.max(0,S.days-days);
+  S.shortened+=days;
+  updateHomeStats();
+  renderBoostLog();
+  setHomeAlert('booster_done',{type:label,amt:amt,days:fmtDays(days)});
+  popNSimple('🚀',label+' 기록 완료','+'+amt.toLocaleString()+'원 → 은퇴 -'+fmtDur(days),'np-a');
+  if(typeof persist==='function') persist();
+}
+function renderBoostLog(){
+  var now=new Date(), yr=now.getFullYear(), mon=now.getMonth()+1, today=now.getDate();
+  var monthly=BOOSTS.filter(function(b){return b.yr===yr&&b.mon===mon;});
+  var byCat={earn:0,roll:0,cut:0}, totalAmt=0, totalDays=0;
+  monthly.forEach(function(b){ byCat[b.cat]+=b.amt; totalAmt+=b.amt; totalDays+=b.days; });
+  var el;
+  if(el=document.getElementById('monthly-boost-total')) el.textContent='총 '+totalAmt.toLocaleString()+'원 · -'+fmtDur(totalDays);
+  if(el=document.getElementById('monthly-earn')) el.textContent=byCat.earn?byCat.earn.toLocaleString()+'원':'—';
+  if(el=document.getElementById('monthly-roll')) el.textContent=byCat.roll?byCat.roll.toLocaleString()+'원':'—';
+  if(el=document.getElementById('monthly-cut')) el.textContent=byCat.cut?byCat.cut.toLocaleString()+'원':'—';
+  var todays=monthly.filter(function(b){return b.day===today;});
+  var tAmt=todays.reduce(function(s,b){return s+b.amt;},0);
+  var tDays=todays.reduce(function(s,b){return s+b.days;},0);
+  if(el=document.getElementById('boost-total')) el.textContent=tAmt.toLocaleString()+'원';
+  if(el=document.getElementById('boost-days')) el.textContent='-'+fmtDur(tDays);
+  if(el=document.getElementById('boost-today-top')) el.textContent='오늘 +'+tAmt.toLocaleString()+'원 · -'+fmtDur(tDays);
+  var log=document.getElementById('boost-log');
+  if(log){
+    var catName={earn:'벌기',roll:'굴리기',cut:'줄이기'};
+    var catColor={earn:'var(--amber)',roll:'var(--tag-blue-fg)',cut:'var(--green)'};
+    log.innerHTML=monthly.length===0
+      ?'<div style="padding:10px 0;text-align:center;font-size:12px;color:var(--t3)">이번달 부스터 기록이 없습니다</div>'
+      :monthly.slice().reverse().map(function(b,i){
+        return '<div style="display:flex;justify-content:space-between;padding:6px 0;'+(i<monthly.length-1?'border-bottom:.5px solid var(--border)':'')+'">'
+          +'<span style="font-size:11px;color:var(--t1)">'+catName[b.cat]+' · '+b.type+' ('+b.mon+'/'+b.day+')</span>'
+          +'<span style="font-size:11px;color:'+catColor[b.cat]+'">+'+b.amt.toLocaleString()+'원 · -'+fmtDur(b.days)+'</span>'
+        +'</div>';
+      }).join('');
+  }
+}
+
+/* ── 배당 재투자 슬라이더 ── */
+function initReinvestSlider(){
+  var now=new Date();
+  var base=DIV_RAW.filter(function(r){return r.yr===now.getFullYear()&&r.mon===now.getMonth()+1;})
+    .reduce(function(s,r){return s+(r.aftertax||0);},0);
+  var el=document.getElementById('reinvest-base-total');
+  if(el) el.textContent=base.toLocaleString()+'원';
+  var slider=document.getElementById('reinvest-slider');
+  if(slider) slider.dataset.base=base;
+  updateReinvestSlider();
+}
+function updateReinvestSlider(){
+  var slider=document.getElementById('reinvest-slider');
+  if(!slider) return;
+  var base=parseInt(slider.dataset.base)||0;
+  var pct=parseInt(slider.value)||0;
+  var amt=Math.round(base*pct/100);
+  var days=boostDays('reinvest',amt);
+  document.getElementById('reinvest-pct-display').textContent=pct+'%';
+  document.getElementById('reinvest-amt-display').textContent=amt.toLocaleString()+'원 재투자';
+  document.getElementById('reinvest-preview').textContent='-'+fmtDur(days);
+  document.getElementById('reinvest-amt').value=amt;
+  var calc=document.getElementById('reinvest-calc');
+  if(calc) calc.innerHTML=
+    '<div style="display:flex;justify-content:space-between"><span style="font-size:10px;color:var(--t2)">재투자 원금</span><span style="font-size:10px;color:var(--t1)">'+amt.toLocaleString()+'원</span></div>'
+    +'<div style="display:flex;justify-content:space-between"><span style="font-size:10px;color:var(--t2)">연 배당 증가 (배당률 '+S.yield.toFixed(1)+'%)</span><span style="font-size:10px;color:var(--t1)">+'+Math.round(amt*S.yield/100).toLocaleString()+'원</span></div>'
+    +'<div style="display:flex;justify-content:space-between"><span style="font-size:10px;color:var(--t2)">복리 효과로 은퇴일 단축</span><span style="font-size:10px;color:var(--green)">-'+fmtDur(days)+'</span></div>';
+}
+
+/* ── 시뮬레이터 ── */
+function simRun(monthlyAdd,yieldPct){
+  /* monthlyAdd 만원, 수익률 % → [{y,div}] + 달성년수 */
+  var asset=S.div>0?(S.div*12/(yieldPct/100)):0; /* 만원 */
+  var pts=[], hit=null;
+  for(var m=0;m<=360;m++){
+    asset+=monthlyAdd+asset*(yieldPct/100)/12;
+    var dv=asset*(yieldPct/100)/12;
+    if(m%6===0) pts.push({y:m/12,div:dv});
+    if(hit===null&&dv>=S.target) hit=m/12;
+  }
+  return {pts:pts,hit:hit};
+}
+function fmtYears(y){
+  if(y===null) return '30년+';
+  var yr=Math.floor(y), mo=Math.round((y-yr)*12);
+  return yr+'년'+(mo?' '+mo+'개월':'');
+}
+function drawSimChart(){
+  var c=document.getElementById('sim-chart');
+  if(!c) return;
+  var inv=parseInt(document.getElementById('sim-inv').value)||50;
+  var extra=parseInt(document.getElementById('sim-extra').value)||0;
+  var yld=parseFloat(document.getElementById('sim-yield').value)||8;
+  var base=simRun(inv,yld);
+  var withExtra=simTab===1?simRun(inv+extra,yld):null;
+
+  var el;
+  if(el=document.getElementById('sim-achieve')) el.textContent=fmtYears(base.hit)+(base.hit?' 후':'');
+  if(el=document.getElementById('sim-badge-top')) el.textContent=base.hit?'달성 가능':'투자금 부족';
+  if(el=document.getElementById('sim-gap')) el.textContent='목표 '+S.target+'만원 / 현재 '+S.div.toFixed(1)+'만원';
+  if(withExtra){
+    if(el=document.getElementById('sim-achieve-extra')) el.textContent=fmtYears(withExtra.hit)+(withExtra.hit?' 후':'');
+    if(el=document.getElementById('shortcut-val')){
+      var cut=(base.hit&&withExtra.hit)?Math.round((base.hit-withExtra.hit)*12):null;
+      el.textContent=cut!==null?cut+'개월 단축':'—';
+    }
+  }
+
+  var dpr=window.devicePixelRatio||1;
+  var cssW=c.offsetWidth||262, cssH=130;
+  c.width=cssW*dpr; c.height=cssH*dpr;
+  c.style.width=cssW+'px'; c.style.height=cssH+'px';
+  var ctx=c.getContext('2d'); ctx.scale(dpr,dpr);
+  var W=cssW,H=cssH; ctx.clearRect(0,0,W,H);
+  var maxY=Math.min(30,(base.hit||10)*1.4);
+  var maxD=S.target*1.5;
+  var pL=34,pR=6,pT=10,pB=18,cW=W-pL-pR,cH=H-pT-pB;
+  var xS=function(y){return pL+y/maxY*cW;};
+  var yS=function(d){return pT+cH*(1-Math.min(d,maxD)/maxD);};
+  [0,.5,1].forEach(function(r){
+    var gy=pT+cH*(1-r);
+    ctx.strokeStyle='rgba(55,53,47,.07)';ctx.lineWidth=.5;
+    ctx.beginPath();ctx.moveTo(pL,gy);ctx.lineTo(W-pR,gy);ctx.stroke();
+    ctx.fillStyle='rgba(55,53,47,.35)';ctx.font='8px sans-serif';ctx.textAlign='right';
+    ctx.fillText(Math.round(maxD*r)+'만',pL-3,gy+3);
+  });
+  /* 목표선 */
+  var ty=yS(S.target);
+  ctx.strokeStyle='rgba(239,159,39,.4)';ctx.setLineDash([3,3]);ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(pL,ty);ctx.lineTo(W-pR,ty);ctx.stroke();ctx.setLineDash([]);
+  function line(pts,color,dash){
+    var vis=pts.filter(function(p){return p.y<=maxY;});
+    if(vis.length<2) return;
+    ctx.beginPath();ctx.moveTo(xS(vis[0].y),yS(vis[0].div));
+    vis.forEach(function(p){ctx.lineTo(xS(p.y),yS(p.div));});
+    ctx.strokeStyle=color;ctx.lineWidth=2;
+    if(dash) ctx.setLineDash([4,3]);
+    ctx.stroke();ctx.setLineDash([]);
+  }
+  line(base.pts,'#2ecc8a');
+  if(withExtra) line(withExtra.pts,'#ef9f27',true);
+  var xStep=maxY<=5?1:maxY<=12?2:5;
+  for(var y=0;y<=maxY;y+=xStep){
+    ctx.fillStyle='rgba(55,53,47,.4)';ctx.font='8px sans-serif';ctx.textAlign='center';
+    ctx.fillText(y+'년',xS(y),H-4);
+  }
+}
+function saveSim(){
+  var name=(document.getElementById('sim-save-name').value||'').trim();
+  if(!name){ alert('시뮬레이션 이름을 입력하세요'); return; }
+  SAVED_SIMS.push({
+    name:name,
+    inv:parseInt(document.getElementById('sim-inv').value)||50,
+    extra:parseInt(document.getElementById('sim-extra').value)||0,
+    yield:parseFloat(document.getElementById('sim-yield').value)||8,
+    at:Date.now()
+  });
+  document.getElementById('sim-save-name').value='';
+  renderSavedSims();
+  popNSimple('💾','시뮬레이션 저장',name,'np-g');
+  if(typeof persist==='function') persist();
+}
+function loadSim(i){
+  var s=SAVED_SIMS[i]; if(!s) return;
+  document.getElementById('sim-inv').value=s.inv;
+  document.getElementById('sim-inv-v').textContent=s.inv+'만';
+  document.getElementById('sim-extra').value=s.extra;
+  document.getElementById('sim-extra-v').textContent=s.extra+'만';
+  document.getElementById('sim-yield').value=s.yield;
+  document.getElementById('sim-yield-v').textContent=s.yield.toFixed(1)+'%';
+  if(s.extra>0) setST(1); else drawSimChart();
+}
+function delSim(i){
+  SAVED_SIMS.splice(i,1);
+  renderSavedSims();
+  if(typeof persist==='function') persist();
+}
+function renderSavedSims(){
+  var el=document.getElementById('saved-sims-wrap');
+  if(!el) return;
+  if(SAVED_SIMS.length===0){ el.innerHTML=''; return; }
+  el.innerHTML='<div class="card"><div class="clabel" style="margin-bottom:6px">저장된 시뮬레이션</div>'
+    +SAVED_SIMS.map(function(s,i){
+      return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;'+(i<SAVED_SIMS.length-1?'border-bottom:.5px solid var(--border)':'')+'">'
+        +'<div onclick="loadSim('+i+')" style="flex:1;cursor:pointer">'
+          +'<div style="font-size:12px;color:var(--t0);font-weight:500">'+s.name+'</div>'
+          +'<div style="font-size:10px;color:var(--t2)">월 '+s.inv+'만'+(s.extra?' + 부업 '+s.extra+'만':'')+' · '+s.yield.toFixed(1)+'%</div>'
+        +'</div>'
+        +'<span onclick="delSim('+i+')" style="font-size:11px;color:var(--t3);cursor:pointer;padding:2px 6px;border-radius:3px;background:var(--sf2)">✕</span>'
+      +'</div>';
+    }).join('')+'</div>';
+}
+
+/* ── MY 미니 로드맵 ── */
+function drawMiniRM(){
+  var c=document.getElementById('mini-rm');
+  if(!c) return;
+  var dpr=window.devicePixelRatio||1;
+  var cssW=c.offsetWidth||262, cssH=80;
+  c.width=cssW*dpr; c.height=cssH*dpr;
+  c.style.width=cssW+'px'; c.style.height=cssH+'px';
+  var ctx=c.getContext('2d'); ctx.scale(dpr,dpr);
+  var W=cssW,H=cssH; ctx.clearRect(0,0,W,H);
+  var r=simRun(Math.max(10,Math.round(S.div)),S.yield);
+  var maxY=Math.min(30,(r.hit||10)*1.3);
+  var maxD=S.target*1.3;
+  var pL=4,pR=4,pT=6,pB=6,cW=W-pL-pR,cH=H-pT-pB;
+  var vis=r.pts.filter(function(p){return p.y<=maxY;});
+  if(vis.length<2) return;
+  var xS=function(y){return pL+y/maxY*cW;};
+  var yS=function(d){return pT+cH*(1-Math.min(d,maxD)/maxD);};
+  var grad=ctx.createLinearGradient(0,pT,0,pT+cH);
+  grad.addColorStop(0,'rgba(42,122,80,.22)');grad.addColorStop(1,'rgba(42,122,80,.02)');
+  ctx.beginPath();ctx.moveTo(xS(vis[0].y),yS(vis[0].div));
+  vis.forEach(function(p){ctx.lineTo(xS(p.y),yS(p.div));});
+  ctx.lineTo(xS(vis[vis.length-1].y),pT+cH);ctx.lineTo(xS(vis[0].y),pT+cH);ctx.closePath();
+  ctx.fillStyle=grad;ctx.fill();
+  ctx.beginPath();ctx.moveTo(xS(vis[0].y),yS(vis[0].div));
+  vis.forEach(function(p){ctx.lineTo(xS(p.y),yS(p.div));});
+  ctx.strokeStyle='rgba(42,122,80,.85)';ctx.lineWidth=1.5;ctx.stroke();
+  var gy=yS(S.target);
+  ctx.strokeStyle='rgba(203,145,47,.5)';ctx.setLineDash([3,3]);
+  ctx.beginPath();ctx.moveTo(pL,gy);ctx.lineTo(W-pR,gy);ctx.stroke();ctx.setLineDash([]);
+  /* 현재 위치 점 */
+  ctx.beginPath();ctx.arc(xS(0),yS(vis[0].div),3,0,Math.PI*2);
+  ctx.fillStyle='#2a7a50';ctx.fill();
+}
+
+/* ── 설정 마법사 (4단계) ── */
+var setupStep=1;
+var SETUP_COPY=[
+  {t:'목표 월배당이<br>얼마인가요?',d:'은퇴 후 매달 받고 싶은 배당금입니다.'},
+  {t:'언제까지<br>달성하고 싶나요?',d:'목표 시점을 정하면 은퇴시계가 시작됩니다.'},
+  {t:'지금 월배당은<br>얼마인가요?',d:'현재 평균적으로 받는 월 배당금입니다.'},
+  {t:'포트폴리오 배당률은<br>몇 %인가요?',d:'보유 종목의 평균 배당률입니다. 모르면 그대로 두세요.'}
+];
+function openSetup(){
+  setupStep=1;
+  showSetupStep();
+  document.getElementById('setup-modal').style.display='flex';
+}
+function closeSetup(){ document.getElementById('setup-modal').style.display='none'; }
+function showSetupStep(){
+  for(var i=1;i<=4;i++){
+    document.getElementById('setup-s'+i).style.display=i===setupStep?'block':'none';
+    document.getElementById('sp'+i).style.background=i<=setupStep?'var(--green)':'var(--sf3)';
+  }
+  document.getElementById('setup-step-label').textContent='STEP '+setupStep+' / 4';
+  document.getElementById('setup-title').innerHTML=SETUP_COPY[setupStep-1].t;
+  document.getElementById('setup-desc').textContent=SETUP_COPY[setupStep-1].d;
+  document.getElementById('setup-next-btn').textContent=setupStep<4?'다음 단계 →':'은퇴시계 시작하기 🥔';
+  [updateS1,updateS2,updateS3,updateS4][setupStep-1]();
+}
+function setupNext(){
+  if(setupStep<4){ setupStep++; showSetupStep(); return; }
+  /* 완료 → S 반영 */
+  var target=parseInt(document.getElementById('s1-slider').value);
+  var years=parseInt(document.getElementById('s2-slider').value);
+  var cur=parseInt(document.getElementById('s3-slider').value);
+  var yld=parseInt(document.getElementById('s4-slider').value)/10;
+  S.target=target; S.div=cur; S.yield=yld;
+  S.days=Math.round(years*365.25);
+  S.prog=target>0?Math.round(cur/target*100):0;
+  updateHomeStats();
+  drawMiniRM();
+  closeSetup();
+  popNSimple('🥔','은퇴시계 설정 완료','목표 월 '+target+'만원 · '+years+'년 내 달성','np-g');
+  if(typeof persist==='function') persist();
+}
+function updateS1(){
+  var v=parseInt(document.getElementById('s1-slider').value);
+  document.getElementById('s1-val').textContent=v.toLocaleString();
+  var hints=[[100,'기본 생활비 보조'],[200,'생활비 절반 커버'],[300,'생활비 + 여가 커버'],[500,'여유로운 은퇴 생활'],[10000,'경제적 완전 자유']];
+  var h=hints.find(function(x){return v<=x[0];})||hints[hints.length-1];
+  document.getElementById('s1-hint-title').textContent=h[1];
+  var yld=parseInt((document.getElementById('s4-slider')||{value:80}).value)/10;
+  var need=v*12/(yld/100);
+  document.getElementById('s1-hint-sub').textContent='필요 자산 약 '+(need>=10000?(need/10000).toFixed(1)+'억원':Math.round(need)+'만원')+' 예상';
+}
+function updateS2(){
+  var y=parseInt(document.getElementById('s2-slider').value);
+  document.getElementById('s2-val').textContent=new Date().getFullYear()+y;
+  document.getElementById('s2-hint-title').textContent=y+'년 남았습니다';
+  document.getElementById('s2-hint-sub').textContent=Math.round(y*365.25).toLocaleString()+'일 · 남은 배당 수령 기회 '+(y*12)+'회';
+}
+function updateS3(){
+  var v=parseInt(document.getElementById('s3-slider').value);
+  var target=parseInt(document.getElementById('s1-slider').value);
+  document.getElementById('s3-val').textContent=v;
+  document.getElementById('s3-hint-title').textContent=Math.max(0,target-v)+'만원 더 필요';
+  document.getElementById('s3-hint-sub').textContent='달성률 '+(target>0?Math.round(v/target*100):0)+'%';
+}
+function updateS4(){
+  var v=parseInt(document.getElementById('s4-slider').value)/10;
+  var target=parseInt(document.getElementById('s1-slider').value);
+  document.getElementById('s4-val').textContent=v.toFixed(1);
+  var need=target*12/(v/100);
+  document.getElementById('s4-hint-title').textContent='약 '+(need>=10000?(need/10000).toFixed(1)+'억원':Math.round(need)+'만원');
+}
+
+/* ── 코어 초기화 ── */
+document.addEventListener('DOMContentLoaded', function(){
+  updateHomeStats();
+  renderBoostLog();
+  renderSavedSims();
+  initReinvestSlider();
+  updateTimerUI();
+});
+</script>
+
+<script>
+/* ═══════════ v11 모듈: 로컬 저장 · 클라우드 계정 · 동기화 · PWA ═══════════ */
+
+/* ── Supabase 설정 (fantasticpotato_Div_Proj) ── */
+var SB_URL='https://mxwsqdqszbsmbwgtkgkr.supabase.co';
+var SB_ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im14d3NxZHFzemJzbWJ3Z3RrZ2tyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUxNTU2MDEsImV4cCI6MjA5MDczMTYwMX0.g5wd-Buokm1qzLsVK9WWhifcVbsqGDSZiRI529RiS4g';
+
+/* ── 1. 로컬 저장 (localStorage) ── */
+var LS_KEY='dividend_tracker_state_v1';
+
+function snapshotState(){
+  return {
+    v:1, savedAt:Date.now(),
+    holdings:holdings, DIV_RAW:DIV_RAW, DIV_HISTORY:DIV_HISTORY,
+    BOOSTS:BOOSTS, SAVED_SIMS:SAVED_SIMS,
+    S:{days:S.days,div:S.div,target:S.target,prog:S.prog,yield:S.yield,shortened:S.shortened}
+  };
+}
+function applyState(st){
+  if(!st) return;
+  if(st.holdings) holdings=st.holdings;
+  if(st.DIV_RAW) DIV_RAW=st.DIV_RAW;
+  if(st.DIV_HISTORY) DIV_HISTORY=st.DIV_HISTORY;
+  if(st.BOOSTS) BOOSTS=st.BOOSTS;
+  if(st.SAVED_SIMS) SAVED_SIMS=st.SAVED_SIMS;
+  if(st.S) for(var k in st.S) S[k]=st.S[k];
+}
+function persistLocal(){
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(snapshotState())); }catch(e){}
+}
+function persist(){
+  persistLocal();
+  cloudPushSoon();
+}
+function rerenderAll(){
+  refreshYield(); renderHoldings(); renderAllDivData(); buildCal();
+  updateHomeStats(); renderBoostLog(); renderSavedSims();
+}
+/* 시작 시 저장본 복원 — 메인 스크립트의 DOMContentLoaded 렌더 전에 실행됨 */
+(function(){
+  try{
+    var raw=localStorage.getItem(LS_KEY);
+    if(raw) applyState(JSON.parse(raw));
+  }catch(e){ console.warn('로컬 복원 실패', e); }
+})();
+/* 데이터를 바꾸는 기존 함수들을 감싸 자동 저장 */
+['removeHolding','addHoldingManual','linkDivToHoldings'].forEach(function(fn){
+  var orig=window[fn];
+  if(!orig) return;
+  window[fn]=function(){ var r=orig.apply(this,arguments); persist(); return r; };
+});
+['runDivOCR','runHoldingOCR'].forEach(function(fn){
+  var orig=window[fn];
+  if(!orig) return;
+  window[fn]=async function(){ var r=await orig.apply(this,arguments); persist(); return r; };
+});
+window.addEventListener('beforeunload', persistLocal);
+document.addEventListener('visibilitychange', function(){ if(document.hidden) persistLocal(); });
+
+/* ── 2. 클라우드 계정 (Supabase Auth) ── */
+var sb=null, sbUser=null;
+
+document.body.insertAdjacentHTML('beforeend',
+  '<div id="auth-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:60;align-items:flex-end;justify-content:center">'
+  +'<div style="background:var(--bg0);border-radius:13px 13px 0 0;padding:20px 16px 34px;width:100%;max-width:420px;box-shadow:0 -4px 20px rgba(55,53,47,.15)">'
+    +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">'
+      +'<span style="font-size:14px;font-weight:600;color:var(--t0)">☁️ 클라우드 계정</span>'
+      +'<span onclick="closeAuth()" style="font-size:13px;color:var(--t2);cursor:pointer;padding:4px 8px">닫기</span>'
+    +'</div>'
+    +'<div style="font-size:12px;color:var(--t2);margin-bottom:14px;line-height:1.6">기록이 서버에 안전하게 백업되고, 기기를 바꿔도 이어집니다.<br>챌린지 멤버들과 연결되는 기능도 계정 기반으로 열립니다.</div>'
+    +'<div id="auth-logged-out">'
+      +'<input type="email" id="auth-email" placeholder="이메일" autocomplete="email" style="width:100%;background:var(--sf2);border:1px solid var(--border-md);border-radius:8px;color:var(--t0);font-size:14px;padding:11px 12px;margin-bottom:8px">'
+      +'<input type="password" id="auth-pw" placeholder="비밀번호 (6자 이상)" autocomplete="current-password" style="width:100%;background:var(--sf2);border:1px solid var(--border-md);border-radius:8px;color:var(--t0);font-size:14px;padding:11px 12px;margin-bottom:8px">'
+      +'<input type="text" id="auth-nick" placeholder="닉네임 (가입할 때만)" style="width:100%;background:var(--sf2);border:1px solid var(--border-md);border-radius:8px;color:var(--t0);font-size:14px;padding:11px 12px;margin-bottom:10px">'
+      +'<div id="auth-status" style="font-size:11px;color:var(--amber);margin-bottom:10px;min-height:15px"></div>'
+      +'<button onclick="doLogin()" class="sbtn" style="margin-top:0">로그인</button>'
+      +'<button onclick="doSignup()" style="width:100%;height:38px;background:var(--tag-green-bg);border:.5px solid rgba(42,122,80,.3);border-radius:8px;color:var(--green);font-size:13px;font-weight:500;cursor:pointer;margin-top:8px;font-family:inherit">회원가입</button>'
+    +'</div>'
+    +'<div id="auth-logged-in" style="display:none">'
+      +'<div id="auth-me" style="font-size:13px;color:var(--t0);margin-bottom:12px"></div>'
+      +'<div id="auth-sync-info" style="font-size:11px;color:var(--t2);margin-bottom:12px"></div>'
+      +'<button onclick="cloudPull(true)" class="sbtn" style="margin-top:0">지금 동기화</button>'
+      +'<button onclick="doLogout()" style="width:100%;height:36px;background:transparent;border:.5px solid var(--border);border-radius:8px;color:var(--t2);font-size:12px;cursor:pointer;margin-top:8px;font-family:inherit">로그아웃</button>'
+    +'</div>'
+  +'</div></div>');
+
+function authStatus(msg,ok){
+  var el=document.getElementById('auth-status');
+  if(el){ el.textContent=msg||''; el.style.color=ok?'var(--green)':'var(--amber)'; }
+}
+function openAuth(){
+  if(!sb){ alert('클라우드 서버가 아직 연결되지 않았습니다.\n(Supabase 프로젝트 설정 후 사용 가능)'); return; }
+  var ov=document.getElementById('auth-overlay');
+  ov.style.display='flex';
+  updateAuthUI();
+}
+function closeAuth(){ document.getElementById('auth-overlay').style.display='none'; }
+
+function updateAuthUI(){
+  var out=document.getElementById('auth-logged-out');
+  var inn=document.getElementById('auth-logged-in');
+  var chip=document.getElementById('auth-chip');
+  var nickEl=document.getElementById('my-nickname');
+  var nick=sbUser&&(sbUser.user_metadata&&sbUser.user_metadata.nickname||sbUser.email);
+  if(sbUser){
+    out.style.display='none'; inn.style.display='block';
+    document.getElementById('auth-me').textContent='🥔 '+nick+' 님으로 로그인됨';
+    if(chip){ chip.textContent='☁️ '+nick; chip.style.color='var(--green)'; }
+    if(nickEl&&sbUser.user_metadata&&sbUser.user_metadata.nickname) nickEl.textContent=sbUser.user_metadata.nickname+'님';
+  } else {
+    out.style.display='block'; inn.style.display='none';
+    if(chip){ chip.textContent='☁️ 로그인'; chip.style.color='var(--t2)'; }
+  }
+}
+async function doLogin(){
+  var email=document.getElementById('auth-email').value.trim();
+  var pw=document.getElementById('auth-pw').value;
+  if(!email||!pw){ authStatus('이메일과 비밀번호를 입력하세요'); return; }
+  authStatus('로그인 중...',true);
+  var r=await sb.auth.signInWithPassword({email:email,password:pw});
+  if(r.error){ authStatus('로그인 실패: '+r.error.message); return; }
+  authStatus('');
+  closeAuth();
+}
+async function doSignup(){
+  var email=document.getElementById('auth-email').value.trim();
+  var pw=document.getElementById('auth-pw').value;
+  var nick=document.getElementById('auth-nick').value.trim();
+  if(!email||!pw){ authStatus('이메일과 비밀번호를 입력하세요'); return; }
+  if(pw.length<6){ authStatus('비밀번호는 6자 이상이어야 합니다'); return; }
+  if(!nick){ authStatus('닉네임을 입력하세요'); return; }
+  authStatus('가입 중...',true);
+  var r=await sb.auth.signUp({email:email,password:pw,options:{data:{nickname:nick}}});
+  if(r.error){ authStatus('가입 실패: '+r.error.message); return; }
+  if(r.data.session){ authStatus(''); closeAuth(); }
+  else authStatus('가입 완료! 이메일 인증이 켜져 있으면 메일함을 확인하세요',true);
+}
+async function doLogout(){
+  await sb.auth.signOut();
+  closeAuth();
+}
+
+/* ── 3. 클라우드 동기화 (app_states 테이블) ── */
+var _pushTimer=null;
+
+function cloudPushSoon(){
+  if(!sb||!sbUser) return;
+  clearTimeout(_pushTimer);
+  _pushTimer=setTimeout(cloudPush, 2500);
+}
+async function cloudPush(){
+  if(!sb||!sbUser) return;
+  var snap=snapshotState();
+  var r=await sb.from('app_states').upsert({user_id:sbUser.id,state:snap,updated_at:new Date().toISOString()});
+  if(r.error) console.warn('클라우드 저장 실패:', r.error.message);
+  var info=document.getElementById('auth-sync-info');
+  if(info&&!r.error) info.textContent='마지막 동기화: '+new Date().toLocaleString('ko-KR');
+}
+async function cloudPull(manual){
+  if(!sb||!sbUser) return;
+  var r=await sb.from('app_states').select('state,updated_at').eq('user_id',sbUser.id).maybeSingle();
+  if(r.error){ console.warn('클라우드 불러오기 실패:', r.error.message); return; }
+  var localSavedAt=0;
+  try{ var lr=localStorage.getItem(LS_KEY); if(lr) localSavedAt=(JSON.parse(lr).savedAt||0); }catch(e){}
+  if(r.data&&r.data.state&&(r.data.state.savedAt||0)>localSavedAt){
+    applyState(r.data.state);
+    persistLocal();
+    rerenderAll();
+    if(manual) popNSimple('☁️','동기화 완료','서버의 최신 기록을 불러왔습니다','np-g');
+  } else {
+    /* 이 기기가 더 최신 → 서버에 올림 */
+    cloudPush();
+    if(manual) popNSimple('☁️','동기화 완료','이 기기의 기록을 서버에 저장했습니다','np-g');
+  }
+}
+
+/* ── 4. Claude 호출 라우팅: 로그인 시 서버 프록시, 아니면 개인 키 직접 ── */
+async function callClaude(payload){
+  if(sb&&sbUser){
+    var s=await sb.auth.getSession();
+    return fetch(SB_URL+'/functions/v1/ocr-proxy',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+s.data.session.access_token,'apikey':SB_ANON},
+      body:JSON.stringify(payload)
+    });
+  }
+  return fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST', headers:getApiHeaders(), body:JSON.stringify(payload)
+  });
+}
+
+/* ── 5. 시세 연동 (quotes 테이블 + quotes-refresh 함수) ── */
+function looksLikeUSTicker(q){ return /^[A-Za-z][A-Za-z.\-]{0,9}$/.test(q); }
+function looksLikeKRCode(q){ return /^[0-9A-Z]{6}$/.test(q)&&/[0-9]/.test(q); }
+
+async function resolveSymbol(nameOrTicker){
+  var q=(nameOrTicker||'').trim();
+  if(!q||!sb) return null;
+  var r=await sb.from('tickers').select('symbol,display_name')
+    .or('symbol.ilike.%'+q+'%,display_name.ilike.%'+q+'%').limit(5);
+  if(r.data&&r.data.length) return r.data[0];
+  if(looksLikeKRCode(q)) return {symbol:q+'.KS', display_name:q};
+  if(looksLikeUSTicker(q)) return {symbol:q.toUpperCase(), display_name:q.toUpperCase()};
+  return null;
+}
+
+async function refreshQuotes(){
+  if(!sb||!sbUser){ openAuth(); return; }
+  var btn=document.getElementById('quote-refresh-btn');
+  if(btn) btn.textContent='⏳ 시세';
+  try{
+    /* 심볼 없는 보유종목은 이름으로 해석 */
+    for(var i=0;i<holdings.length;i++){
+      if(!holdings[i].sym){
+        var hit=await resolveSymbol(holdings[i].name);
+        if(hit) holdings[i].sym=hit.symbol;
+      }
+    }
+    var syms=holdings.filter(function(h){return h.sym;}).map(function(h){return h.sym;});
+    if(!syms.length){ popNSimple('📈','시세 연동 불가','종목을 찾지 못했습니다. 티커로 추가해보세요','np-a'); return; }
+    syms.push('KRW=X');
+    /* 신규 심볼 등록 + 최신화 */
+    var s=await sb.auth.getSession();
+    await fetch(SB_URL+'/functions/v1/quotes-refresh',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+s.data.session.access_token,'apikey':SB_ANON},
+      body:JSON.stringify({symbols:syms})
+    });
+    var qr=await sb.from('quotes').select('*').in('symbol',syms);
+    if(qr.error) throw new Error(qr.error.message);
+    var qmap={};
+    (qr.data||[]).forEach(function(row){qmap[row.symbol]=row;});
+    var fx=(qmap['KRW=X']&&qmap['KRW=X'].price)||1450;
+    var updated=0;
+    holdings.forEach(function(h){
+      var qd=h.sym&&qmap[h.sym];
+      if(!qd||!qd.price) return;
+      var isUSD=qd.currency==='USD';
+      var mult=isUSD?fx:1;
+      if(h.qty>0) h.currentVal=Math.round(qd.price*h.qty*mult);
+      if(qd.div_amount_1y){
+        if(h.qty>0) h.monthlyDiv=Math.round(qd.div_amount_1y/12*h.qty*mult);
+        h.yieldPct=Math.round((qd.div_yield||0)*10)/10;
+      }
+      h.lastPrice=qd.price; h.priceCurrency=qd.currency;
+      updated++;
+    });
+    refreshYield(); renderHoldings(); persist();
+    /* 홈 월배당 추정치도 갱신 */
+    var totalMonthly=holdings.reduce(function(sum,h){return sum+(h.monthlyDiv||0);},0);
+    if(totalMonthly>0){ S.div=Math.round(totalMonthly/10000*10)/10; updateHomeStats(); }
+    popNSimple('📈','시세 갱신 완료',updated+'개 종목 · 환율 '+Math.round(fx).toLocaleString()+'원 반영','np-g');
+  }catch(e){
+    popNSimple('⚠️','시세 갱신 실패',e.message,'np-a');
+  }finally{
+    if(btn) btn.textContent='📈 시세';
+  }
+}
+
+/* 종목 추가: 티커 검색 → 시세 자동 연동 (로그인 시) */
+addHoldingManual=async function(){
+  var q=prompt('종목명 또는 티커 (예: SCHD, 498400, KODEX 200타겟위클리)');
+  if(!q) return;
+  var qty=parseInt(prompt('수량 (주)','10'))||0;
+  var sym=null, name=q.trim();
+  if(sb&&sbUser){
+    var hit=await resolveSymbol(q);
+    if(hit){ sym=hit.symbol; name=hit.display_name||name; }
+  }
+  holdings.push({name:name,qty:qty,yieldPct:0,monthlyDiv:0,freq:'월',sym:sym});
+  refreshYield(); renderHoldings(); persist();
+  if(sym){ refreshQuotes(); }
+  else popNSimple('💰','종목 추가됨',name+' '+qty+'주 · 배당률은 시세 연동 후 자동 계산','np-g');
+};
+
+/* ── 초기화 ── */
+(function(){
+  if(SB_URL&&SB_ANON&&window.supabase){
+    sb=window.supabase.createClient(SB_URL,SB_ANON);
+    sb.auth.onAuthStateChange(function(ev,session){
+      sbUser=session?session.user:null;
+      updateAuthUI();
+      if(ev==='SIGNED_IN') cloudPull();
+    });
+  }
+  document.addEventListener('DOMContentLoaded', updateAuthUI);
+})();
+
+/* ── 4. PWA 서비스워커 등록 ── */
+if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('sw.js').catch(function(e){ console.warn('SW 등록 실패', e); });
+  });
+}
+</script>
+</body>
+</html>

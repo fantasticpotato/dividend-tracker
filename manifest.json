@@ -1,0 +1,17 @@
+{
+  "name": "은퇴시계 — 배당트래커",
+  "short_name": "은퇴시계",
+  "description": "배당으로 은퇴를 앞당기는 게임. 기록할수록 은퇴가 가까워집니다.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f0efeb",
+  "theme_color": "#f0efeb",
+  "lang": "ko",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
